@@ -22,7 +22,9 @@ is left is a 0.58 mas orbit with a 1,409-day period that ESA and wobble agree on
 
 ## Results
 
-Coverage: ⟨COVERAGE⟩. Every number below is printed by `node bench/audit.ts` and
+Coverage: 6,590 of the 8,218 stars (80.2%). The Gaia Archive stopped serving requests (HTTP 503 on
+every endpoint) on the evening of 6 December with 1,628 stars still to download; the run resumes when it
+comes back, and these numbers will be updated. Every number below is printed by `node bench/audit.ts` and
 `node bench/calibration.ts` from the committed [`results/`](results/) files, and CI re-runs both.
 
 ![Closed orbits: observed classes vs the classes ESA's own orbits produce when injected into matched stars](assets/classes.svg)
