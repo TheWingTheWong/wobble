@@ -58,7 +58,11 @@ table("CLOSED orbits (headline)", withPeriod.filter((r) => r.closed));
 table("OPEN orbits (some ESA period >= 0.8 baseline)", withPeriod.filter((r) => !r.closed));
 table("no ESA period (trend)", rows.filter((r) => r.klass === "trend"));
 
-const primaryType = (r: Row) => (r.esaTypes.split(";").find((t) => t.startsWith("Orbital")) ?? r.esaTypes.split(";")[0] ?? "none");
+// A star counts as "Orbital" if ESA gave it a plain Orbital solution, else by its first Orbital* type.
+const primaryType = (r: Row) => {
+  const ts = r.esaTypes.split(";");
+  return ts.includes("Orbital") ? "Orbital" : ts.includes("OrbitalAlternative") ? "OrbitalAlternative" : (ts.find((t) => t.startsWith("Orbital")) ?? ts[0] ?? "none");
+};
 for (const t of ["Orbital", "OrbitalAlternative", "OrbitalPoorlyConstrained"]) {
   table(`closed, ESA ${t}`, withPeriod.filter((r) => r.closed && primaryType(r) === t));
 }

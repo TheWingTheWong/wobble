@@ -1,0 +1,42 @@
+{
+ "Orbital": {
+  "observed": {
+   "agree": 0.9428,
+   "alias": 0.0017,
+   "search-miss": 0,
+   "ambiguous": 0.0153,
+   "different": 0.0055,
+   "no-orbit": 0.0348
+  },
+  "n": 2359,
+  "expected": {
+   "agree": 0.8981,
+   "alias": 0.0022,
+   "search-miss": 0.0009,
+   "ambiguous": 0.023,
+   "different": 0.0164,
+   "no-orbit": 0.0593
+  },
+  "nExpected": 2258
+ },
+ "OrbitalAlternative": {
+  "observed": {
+   "agree": 0.7542,
+   "alias": 0.0056,
+   "search-miss": 0,
+   "ambiguous": 0.0428,
+   "different": 0.013,
+   "no-orbit": 0.1844
+  },
+  "n": 537,
+  "expected": {
+   "agree": 0.801,
+   "alias": 0.005,
+   "search-miss": 0.0126,
+   "ambiguous": 0.0227,
+   "different": 0.0202,
+   "no-orbit": 0.1385
+  },
+  "nExpected": 397
+ }
+}

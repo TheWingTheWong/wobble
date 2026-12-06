@@ -30,6 +30,28 @@ compare("CLOSED orbits, all injections", closedReal, closedInj);
 compare("CLOSED orbits, injections passing the selection proxy (forced a0/σ > 5)", closedReal, closedInj.filter((r) => r.selected === "true"));
 compare("OPEN orbits, injections passing the selection proxy", real.filter((r) => r.closed !== "true"), inj.filter((r) => r.closed !== "true" && r.selected === "true"));
 
+// By ESA solution type: the observed star's primary type vs injections of orbits of that type.
+// A star counts as "Orbital" if ESA gave it a plain Orbital solution, else by its first Orbital* type.
+const primaryType = (types: string) => {
+  const ts = types.split(";");
+  return ts.includes("Orbital") ? "Orbital" : ts.includes("OrbitalAlternative") ? "OrbitalAlternative" : (ts.find((t) => t.startsWith("Orbital")) ?? "");
+};
+const candTypes = new Map<string, Set<string>>();
+for (const r of parseCsv(readFileSync("data/esa_orbits.csv", "utf8"))) {
+  if (!candTypes.has(r.source_id)) candTypes.set(r.source_id, new Set());
+  candTypes.get(r.source_id)!.add(r.solution_type);
+}
+const byType: Record<string, unknown> = {};
+for (const t of ["Orbital", "OrbitalAlternative"]) {
+  const o = closedReal.filter((r) => primaryType(r.esaTypes) === t);
+  // Injections are grouped the same way, by the solution types of the candidate the orbit came from.
+  const e = closedInj.filter((r) => primaryType([...(candTypes.get(r.cand) ?? [])].join(";")) === t);
+  compare(`CLOSED orbits, stars whose best ESA solution type is ${t}`, o, e);
+  byType[t] = { observed: Object.fromEntries(CLASS_ORDER.slice(0, 6).map((k) => [k, +frac(o, k).toFixed(4)])), n: o.length,
+    expected: Object.fromEntries(CLASS_ORDER.slice(0, 6).map((k) => [k, +frac(e, k).toFixed(4)])), nExpected: e.length };
+}
+writeFileSync("results/calibration_by_type.json", JSON.stringify(byType, null, 1) + "\n");
+
 console.log("\nnull controls (no injection): fraction with a blind 'orbit' above each ΔBIC threshold");
 const rows = ["threshold,false_alarm_rate,n"];
 for (const t of [10, 25, 50, 100]) {
