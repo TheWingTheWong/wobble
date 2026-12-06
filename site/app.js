@@ -6,7 +6,7 @@ import { DAYS_PER_YEAR } from "./lib/epoch.js";
 
 const $ = (id) => document.getElementById(id);
 const CLASS_LABEL = {
-  agree: "same orbit as ESA", alias: "alias of ESA's period", ambiguous: "data can't decide", different: "different period",
+  agree: "same period, within errors", alias: "alias of ESA's period", ambiguous: "data can't decide", different: "different period",
   "no-orbit": "no significant orbit", "search-miss": "our search missed it", trend: "no ESA period",
 };
 const CLASS_COLOR = { agree: "#3987e5", alias: "#199e70", ambiguous: "#c98500", different: "#9085e9", "search-miss": "#d95926", "no-orbit": "#6e7681", trend: "#3d444d" };
