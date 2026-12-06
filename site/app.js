@@ -192,6 +192,15 @@ function drawSky(now) {
   g.fillText("N", W - 30, 22); g.fillText("E", W - 58, 48);
   g.beginPath(); g.moveTo(W - 26, 48); g.lineTo(W - 26, 28); g.moveTo(W - 26, 48); g.lineTo(W - 46, 48); g.stroke();
   const date = 2017.5 + tNow;
+  if (document.body.classList.contains("embed")) {
+    const what = mode === "orbit" ? "the orbit alone" : mode === "loop" ? "proper motion removed: parallax + orbit" : "the star's full path on the sky";
+    g.fillStyle = "#e6edf3";
+    g.font = "600 15px ui-sans-serif, -apple-system, Helvetica, sans-serif";
+    g.fillText(what, 18, 28);
+    g.font = "12px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#8b949e";
+    g.fillText(`${star.cand || "Gaia DR4 " + star.id} · ${date.toFixed(2)} · lines: Gaia's 1-D measurements`, 18, 48);
+  }
   $("clock").textContent = `${date.toFixed(2)} · ${mode === "orbit" ? "orbit only" : mode === "loop" ? "parallax + orbit" : "full motion"} · P = ${model.P.toFixed(1)} d`;
   void last;
 }
