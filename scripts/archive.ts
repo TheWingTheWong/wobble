@@ -58,6 +58,8 @@ export async function epochAstrometry(sourceId: string, timeoutMs = 180_000): Pr
     const text = await res.text();
     if (!res.ok || looksLikeError(text)) throw httpError(res.status, text);
     if (!text.startsWith("solution_id")) throw new Error(`unexpected body: ${text.slice(0, 80)}`);
+    // A response cut off mid-stream sometimes ends in an HTML error page; never keep a partial file.
+    if (text.includes("<html") || text.includes("</html>")) throw new Error("truncated response with an HTML error tail");
     return text;
   }, 6);
 }

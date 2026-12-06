@@ -18,10 +18,10 @@
  },
  "closedAllN": 2684,
  "observedClosed": {
-  "agree": 0.8965,
+  "agree": 0.8971,
   "alias": 0.0048,
   "search-miss": 0.0003,
-  "ambiguous": 0.0229,
+  "ambiguous": 0.0223,
   "different": 0.0113,
   "no-orbit": 0.0642
  },
