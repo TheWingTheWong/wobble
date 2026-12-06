@@ -123,5 +123,69 @@ statement about curvature. The headline uses closed orbits.
 epoch were checked on the 2,732 ESA solutions that publish both forms (all match to 10⁻³), and
 the analytic parallax factors used for drawing reproduce Gaia's along-scan factors to 0.011.
 
-⟨VALIDATION, CASES, LIMITATIONS, REFERENCES⟩
+⟨CASE STUDIES⟩
+
+## Validation
+
+**Is the data model right?** The 1,000 control stars are ordinary single stars, so their DR4
+`gaia_source` parallax and proper motion are exactly what a correct reading of the epoch data must
+reproduce. `node bench/single.ts` refits them from the CCD-level measurements:
+
+⟨SINGLE TABLE⟩
+
+For comparison, ESA's own `gaiasupdate` package (`compute_source_update`, model
+`6p_constrained_colour`) run on the same files lands ⟨GS⟩ from `gaia_source`
+(`bench/gaiasupdate_check.py`). The residual difference is AGIS's outlier down-weighting, which
+wobble does not copy.
+
+**Does the search find orbits that are there?** The unit tests inject orbits into the real scan
+pattern of a test star: noise-free, the blind search recovers P, e and a0 to 10⁻⁵; with realistic
+noise the periodogram peaks within 2% of the true period; a pure single star gives ΔBIC < 10; and an
+orbit on top of an acceleration is recovered only when the model carries acceleration terms. At
+catalogue scale, the injection run above is the test: ⟨INJ SUMMARY⟩.
+
+**False alarms.** The control stars without injection produce a blind "orbit" with ΔBIC ≥ 10 in
+⟨FA10⟩ of cases, ≥ 25 in ⟨FA25⟩, ≥ 50 in ⟨FA50⟩ (`results/false_alarm.csv`).
+
+## Limitations
+
+- **Same data, independent code, not independent data.** wobble checks ESA's fits, not Gaia's
+  measurements. Anything wrong upstream (calibration, attitude, the AGIS reference solution the
+  abscissae are relative to) is shared.
+- **Simpler noise model than ESA's.** One excess-noise term per star, CCDs averaged per transit, no
+  outlier down-weighting. That makes wobble somewhat less sensitive to weak orbits; the injection run
+  measures by how much, which is why the headline compares against it instead of against 100%.
+- **One companion at a time.** For ESA's two-companion solutions wobble fits one orbit and counts a
+  match to either period. Orbit-plus-trend solutions get the same acceleration (and jerk) terms in
+  wobble's model; an early run without them produced spurious disagreements and was corrected
+  before the final run.
+- **The selection proxy is a proxy.** ESA kept solutions that passed its significance, efficiency
+  and ExoProba-type filters; the injection run imitates only the significance cut (forced
+  a0/σ > 5).
+- **Eccentricities at the 0.97 search bound** usually mean the fit is chasing a few outlying transits
+  or a large orbit that does not close in 66 months. Most of the "different period" class looks like
+  that (`node bench/cases.ts different`); read those as "the data do not support ESA's period", not
+  "wobble found a new planet".
+- **Open orbits** (period ≥ 0.8 × baseline) are reported but not used for the headline.
+
+## References
+
+- Gaia Collaboration, *Gaia Data Release 4: Content and properties*, arXiv:2612.06191 (December 2026).
+- *Gaia Data Release 4: The astrometric solution*, arXiv:2612.03167.
+- *Gaia Data Release 4: Astrometric orbit determination for exoplanet discovery*, arXiv:2612.02820.
+- ESA, [`gaiasupdate`](https://github.com/esa/gaia-supdate): the DPAC reference source update from
+  epoch astrometry.
+- Halbwachs et al. 2023, *Gaia DR3: Astrometric orbit determination with Markov chain Monte Carlo and
+  genetic algorithms*, A&A 674, A9 (Thiele-Innes conventions).
+- Lindegren et al. 2021, *Gaia EDR3: The astrometric solution*, A&A 649, A2.
+- Per-star fitters for the same data: orbitize! v4 (arXiv:2611.31357), ExoPlanetLab (arXiv:2611.13770),
+  octofitter.
+
+Data: ESA/Gaia/DPAC, Gaia Data Release 4. This work has made use of data from the European Space
+Agency (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC).
+Funding for the DPAC has been provided by national institutions, in particular the institutions
+participating in the Gaia Multilateral Agreement. wobble is not affiliated with ESA.
+
+MIT licence (code). The data files under `data/` and `site/data/` are derived from Gaia DR4.
+
 
