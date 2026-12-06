@@ -17,6 +17,17 @@ const candidates = new Map(parseCsv(readFileSync("data/candidates.csv", "utf8"))
 const astro = new Map(parseCsv(readFileSync("data/esa_astrometry.csv", "utf8")).map((r) => [r.source_id, r]));
 const ids = new Set(readFileSync("data/astro_ids.txt", "utf8").split(/\s+/).filter(Boolean));
 
+/** Keep the maximum power in each of n bins evenly spaced in log period. */
+function rebin(P: number[], power: number[], n: number) {
+  const lo = Math.log(Math.min(...P)), hi = Math.log(Math.max(...P));
+  const out = new Array(n).fill(0);
+  P.forEach((p, i) => {
+    const k = Math.min(n - 1, Math.floor(((Math.log(p) - lo) / (hi - lo)) * n));
+    out[k] = Math.max(out[k], power[i]);
+  });
+  return { Pmin: +Math.exp(lo).toPrecision(5), Pmax: +Math.exp(hi).toPrecision(5), power: out.map((v) => +v.toPrecision(3)) };
+}
+
 const shards = new Map<string, Record<string, unknown>>();
 const index: unknown[] = [];
 for (const f of existsSync("data/cache") ? readdirSync("data/cache") : []) {
@@ -31,9 +42,17 @@ for (const f of existsSync("data/cache") ? readdirSync("data/cache") : []) {
     esaP.length ? +esaP[0].toFixed(1) : null, +s.best.P.toFixed(1), +s.dBIC.toFixed(1), g,
     (c?.solution_type ?? "").split(";")[0], c?.origin ?? "",
   ]);
+  // Slim the record for the browser: 200-bin periodogram, rounded normal points, no forced-fit vectors.
+  const pg = rebin(s.pgram.P, s.pgram.power, 200);
+  const slim = {
+    ...s,
+    pgram: pg,
+    pts: s.pts.map((p: number[]) => [+p[0].toFixed(5), +p[1].toFixed(4), +p[2].toFixed(4), +p[3].toFixed(4), +p[4].toPrecision(3), +p[5].toFixed(3), +p[6].toPrecision(3)]),
+    esa: s.esa.map((e: { forced: Record<string, unknown> | null }) => ({ ...e, forced: e.forced ? { dBIC: e.forced.dBIC, sig: e.forced.sig } : null })),
+  };
   const key = s.id.slice(-2);
   const shard = shards.get(key) ?? {};
-  shard[s.id] = { ...s, name: c?.known_system ?? "", cand: c?.gaia_candidate_id ?? "", origin: c?.origin ?? "", g, ra: a ? +a.ra : s.ra0, dec: a ? +a.dec : s.dec0 };
+  shard[s.id] = { ...slim, name: c?.known_system ?? "", cand: c?.gaia_candidate_id ?? "", origin: c?.origin ?? "", g, ra: a ? +a.ra : s.ra0, dec: a ? +a.dec : s.dec0 };
   shards.set(key, shard);
 }
 if (existsSync("site/data/stars")) rmSync("site/data/stars", { recursive: true });

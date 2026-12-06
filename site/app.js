@@ -238,7 +238,8 @@ function drawPgram() {
   const cv = $("pgram"), g = cv.getContext("2d");
   const W = cv.width, H = cv.height, pad = 12;
   g.clearRect(0, 0, W, H);
-  const { P, power } = star.pgram;
+  const { Pmin, Pmax, power } = star.pgram;
+  const P = power.map((_, k) => Math.exp(Math.log(Pmin) + ((k + 0.5) / power.length) * (Math.log(Pmax) - Math.log(Pmin))));
   const lmin = Math.log10(Math.min(...P)), lmax = Math.log10(Math.max(...P));
   const pmax = Math.max(...power, 1);
   const X = (p) => pad + ((Math.log10(p) - lmin) / (lmax - lmin)) * (W - 2 * pad);
