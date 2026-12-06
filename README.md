@@ -69,5 +69,59 @@ $ node bench/single.ts                                # data-model validation on
 $ node scripts/build-site.ts                          # explorer data in site/
 ```
 
-⟨METHOD DETAILS, VALIDATION, LIMITATIONS, REFERENCES⟩
+## How it works
+
+**The measurements.** Gaia scans the sky with two telescopes and measures each star's position
+along the scan direction to tens of micro-arcseconds, and across it only coarsely. The DR4 epoch
+astrometry gives, for every CCD crossing, the along-scan abscissa `w` relative to a reference
+position, its formal error, the scan angle θ, the along-scan parallax factor and a colour factor.
+wobble keeps the nine astrometric-field CCDs (the sky mapper is ignored, as the DR4 documentation
+advises) and only the measurements AGIS itself used. Each transit's CCDs are then averaged into one
+normal point; within a 40-second transit the geometry is constant and no catalogue orbit moves the
+star measurably. The normal point's error is the larger of the propagated formal error and the
+observed CCD-to-CCD scatter.
+
+**The model.** For a single star,
+
+    w = sinθ·Δα* + cosθ·Δδ + f_AL·ϖ + t·sinθ·μα* + t·cosθ·μδ + c_AL·ν
+
+with t in years from J2017.5. A companion adds the photocentre orbit, which in Thiele-Innes form is
+linear in four constants once period P, eccentricity e and periastron time T are fixed:
+
+    w_orbit = sinθ·(B·X + G·Y) + cosθ·(A·X + F·Y),   X = cos E − e,   Y = √(1−e²)·sin E
+
+So every fit is weighted linear least squares (Cholesky on equilibrated normal equations) inside a
+search over at most three nonlinear parameters, plus an excess-noise term found by maximising the
+likelihood (golden-section search; the likelihood is unimodal in it for a fixed linear model).
+
+**The search.** A circular-orbit periodogram over 5 days to 3× the baseline with 10× oversampling
+(each trial period is one 10-parameter solve that reuses the shared 6×6 block), then for each of
+the four highest peaks a grid over e and T followed by Nelder-Mead over (ln P, e, T) with the
+linear parameters profiled out. The period error comes from the curvature of −2 ln L in
+(ln P, e, mean anomaly at J2017.5), marginal over the other two. Model choice uses BIC: single
+star 7 parameters, orbit 14 (13 when the period is given).
+
+**The classifier** ([`src/classify.ts`](src/classify.ts), fixed before the catalogue run and covered
+by tests). For each star, against every ESA solution it has (two-body orbits and both periods of
+two-companion solutions), the first rule that fires wins, and the star keeps the best class any of
+its ESA solutions earns:
+
+| class | rule |
+|---|---|
+| no orbit | neither the blind fit nor the forced fit at ESA's period reaches ΔBIC ≥ 10 |
+| same period | \|P_wobble − P_ESA\| ≤ max(3σ combined, 5% of P_ESA) |
+| alias | P_wobble matches 2P, P/2, or the ±1-year or ±62.97-day (Gaia precession) frequency alias of P_ESA |
+| search miss | the forced fit at ESA's period beats wobble's blind best by Δ(−2 ln L) > 2 (wobble's failure) |
+| data can't decide | ESA's period is within Δ(−2 ln L) < 10 of wobble's best |
+| different period | the data prefer wobble's period by Δ(−2 ln L) ≥ 10 |
+
+A star's orbit is **closed** if every ESA period is shorter than 0.8 of its observing baseline
+(about 2,000 days); otherwise the data do not cover a full orbit and the period is mostly a
+statement about curvature. The headline uses closed orbits.
+
+**Conventions checked against ESA.** The Thiele-Innes ↔ Campbell conversion and the periastron
+epoch were checked on the 2,732 ESA solutions that publish both forms (all match to 10⁻³), and
+the analytic parallax factors used for drawing reproduce Gaia's along-scan factors to 0.011.
+
+⟨VALIDATION, CASES, LIMITATIONS, REFERENCES⟩
 

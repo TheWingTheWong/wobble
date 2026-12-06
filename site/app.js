@@ -35,8 +35,9 @@ async function loadStar(id) {
 
 function epochsOf(s) {
   const n = s.pts.length;
+  const trend = Math.max(0, ...s.esa.map((e) => (/Jerk/.test(e.type) ? 2 : /Acceleration/.test(e.type) ? 1 : 0)));
   const col = (k) => Float64Array.from(s.pts, (p) => p[k]);
-  return { sourceId: s.id, ra0: s.ra0, dec0: s.dec0, t: col(0), sin: col(1), cos: col(2), fal: col(3), cf: col(4), w: col(5), sig: col(6), transit: Int32Array.from({ length: n }, (_, i) => i) };
+  return { sourceId: s.id, ra0: s.ra0, dec0: s.dec0, t: col(0), sin: col(1), cos: col(2), fal: col(3), cf: col(4), w: col(5), sig: col(6), transit: Int32Array.from({ length: n }, (_, i) => i), trend };
 }
 
 function modelFromBest(s) {
@@ -89,10 +90,19 @@ function posFor(parts) {
   return parts.orbit;
 }
 
-/** Along-scan value of measurement i in the current frame. */
+/** Along-scan contribution of acceleration/jerk terms (x[10..13]) when the fit has them. */
+function trendAlong(i) {
+  const e = star.ep, x = model.x, t = e.t[i];
+  let v = 0;
+  if (x.length > 10) v += 0.5 * t * t * (e.sin[i] * x[10] + e.cos[i] * x[11]);
+  if (x.length > 12) v += (t * t * t / 6) * (e.sin[i] * x[12] + e.cos[i] * x[13]);
+  return v;
+}
+
+/** Along-scan value of measurement i in the current frame (trend terms are always removed). */
 function measuredAlong(i) {
   const e = star.ep, x = model.x;
-  let v = e.w[i] - e.cf[i] * x[5];
+  let v = e.w[i] - e.cf[i] * x[5] - trendAlong(i);
   if (mode !== "full") v -= e.sin[i] * (x[0] + x[3] * e.t[i]) + e.cos[i] * (x[1] + x[4] * e.t[i]);
   if (mode === "orbit") v -= x[2] * e.fal[i];
   return v;
@@ -218,7 +228,7 @@ function drawFold() {
   const e = star.ep, x = model.x;
   const fit = { period: model.P, ecc: model.e, tp: model.tp, x };
   const rows = Array.from(e.t, (_, i) => {
-    const single = e.sin[i] * (x[0] + x[3] * e.t[i]) + e.cos[i] * (x[1] + x[4] * e.t[i]) + x[2] * e.fal[i] + e.cf[i] * x[5];
+    const single = e.sin[i] * (x[0] + x[3] * e.t[i]) + e.cos[i] * (x[1] + x[4] * e.t[i]) + x[2] * e.fal[i] + e.cf[i] * x[5] + trendAlong(i);
     let ph = ((e.t[i] * DAYS_PER_YEAR - model.tp) / model.P) % 1;
     if (ph < 0) ph += 1;
     return { ph, y: e.w[i] - single, m: orbitSignal(fit, e, i), s: Math.hypot(e.sig[i], model.jitter) };

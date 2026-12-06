@@ -155,3 +155,16 @@ test("analytic parallax factors reproduce the along-scan factors Gaia ships", as
   }
   assert.ok(worst < 0.02, `worst along-scan parallax factor error ${worst}`);
 });
+
+test("acceleration terms: an orbit on top of a quadratic trend is recovered only when the model has them", () => {
+  const np = normalPoints(fixture());
+  const truth = { P: 300, ecc: 0.2, tp: 50, ti: thieleInnes(0.4, 0.8, 1.0, 2.0) };
+  const base = inject(np, truth, 1, 21);
+  // add an acceleration of (0.6, -0.9) mas/yr^2
+  const w = Float64Array.from(base.w, (v, i) => v + 0.5 * base.t[i] ** 2 * (0.6 * base.sin[i] - 0.9 * base.cos[i]));
+  const withTrend = searchOrbit({ ...base, w, trend: 1 });
+  assert.ok(Math.abs(withTrend.best.period - truth.P) < 3 * withTrend.best.periodError + 3, `P ${withTrend.best.period}`);
+  assert.ok(Math.abs(withTrend.best.x[10] - 0.6) < 0.1 && Math.abs(withTrend.best.x[11] + 0.9) < 0.1, "acceleration recovered");
+  const forced = fitFixedPeriod({ ...base, w, trend: 1 }, truth.P, withTrend.single.jitter);
+  assert.ok(forced.m2logl - withTrend.best.m2logl < 2);
+});

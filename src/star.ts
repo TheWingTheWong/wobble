@@ -30,7 +30,9 @@ export interface StarResult {
 
 export function analyseStar(ccd: Epochs, esa: EsaOrbit[]): StarResult {
   const t0 = performance.now();
-  const np = normalPoints(ccd);
+  // Compare like with like: if ESA's solution carries acceleration (or jerk) terms, so do all our models.
+  const trend = Math.max(0, ...esa.map((s) => (/Jerk/.test(s.solutionType) ? 2 : /Acceleration/.test(s.solutionType) ? 1 : 0)));
+  const np = { ...normalPoints(ccd), trend };
   const search = searchOrbit(np);
   const baseline = baselineDays(np);
   const forced = esa.map((s) =>

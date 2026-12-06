@@ -31,6 +31,12 @@ export interface Epochs {
   sig: Float64Array;
   /** transit index each observation belongs to */
   transit: Int32Array;
+  /**
+   * Extra polynomial motion in every model: 0 none, 1 acceleration (t^2/2 terms), 2 acceleration + jerk
+   * (t^3/6 terms). Used when ESA's solution for the star includes such terms, so that both sides compare
+   * the same family of models.
+   */
+  trend?: number;
 }
 
 function parseTuple(cell: string): number[] {
@@ -137,7 +143,7 @@ export function subset(e: Epochs, keep: ArrayLike<number>): Epochs {
     return out;
   };
   return {
-    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0,
+    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0, trend: e.trend,
     t: pick(e.t), sin: pick(e.sin), cos: pick(e.cos), fal: pick(e.fal), cf: pick(e.cf),
     w: pick(e.w), sig: pick(e.sig), transit: pick(e.transit),
   };
@@ -186,7 +192,7 @@ export function normalPoints(e: Epochs, residualOf?: (i: number) => number): Epo
     out.fal.push(sf / sw); out.cf.push(scf / sw); out.w.push(mean); out.sig.push(formal); out.transit.push(tr);
   }
   return {
-    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0,
+    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0, trend: e.trend,
     t: Float64Array.from(out.t), sin: Float64Array.from(out.sin), cos: Float64Array.from(out.cos),
     fal: Float64Array.from(out.fal), cf: Float64Array.from(out.cf), w: Float64Array.from(out.w),
     sig: Float64Array.from(out.sig), transit: Int32Array.from(out.transit),

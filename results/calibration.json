@@ -1,29 +1,29 @@
 {
  "closedSelected": {
-  "agree": 0.92,
-  "alias": 0,
-  "search-miss": 0,
-  "ambiguous": 0.01,
-  "different": 0.02,
-  "no-orbit": 0.05
+  "agree": 0.9378,
+  "alias": 0.0032,
+  "search-miss": 0.0032,
+  "ambiguous": 0.0207,
+  "different": 0.0144,
+  "no-orbit": 0.0207
  },
- "closedSelectedN": 100,
+ "closedSelectedN": 627,
  "closedAll": {
-  "agree": 0.8319,
-  "alias": 0.0088,
-  "search-miss": 0,
-  "ambiguous": 0.0354,
-  "different": 0.0177,
-  "no-orbit": 0.1062
+  "agree": 0.8822,
+  "alias": 0.0044,
+  "search-miss": 0.0029,
+  "ambiguous": 0.028,
+  "different": 0.0191,
+  "no-orbit": 0.0633
  },
- "closedAllN": 113,
+ "closedAllN": 679,
  "observedClosed": {
-  "agree": 0.8996,
-  "alias": 0,
+  "agree": 0.8737,
+  "alias": 0.0077,
   "search-miss": 0,
-  "ambiguous": 0.0241,
-  "different": 0.0201,
-  "no-orbit": 0.0562
+  "ambiguous": 0.0281,
+  "different": 0.0306,
+  "no-orbit": 0.0599
  },
- "observedClosedN": 249
+ "observedClosedN": 784
 }
