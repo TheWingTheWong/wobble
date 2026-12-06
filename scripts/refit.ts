@@ -23,6 +23,16 @@ export function loadEsaOrbits(): Map<string, EsaOrbit[]> {
     });
     map.set(o.source_id, list);
   }
+  // Two-companion solutions contribute both periods.
+  if (existsSync("data/esa_multiple.csv")) {
+    for (const o of parseCsv(readFileSync("data/esa_multiple.csv", "utf8"))) {
+      const list = map.get(o.source_id) ?? [];
+      const num = (v: string) => (v === "" ? NaN : +v);
+      list.push({ solutionType: `${o.solution_type}:1`, period: num(o.period), periodError: num(o.period_error), ecc: num(o.eccentricity), a0: num(o.semi_major_axis), significance: num(o.significance) });
+      if (o.period2) list.push({ solutionType: `${o.solution_type}:2`, period: num(o.period2), periodError: num(o.period2_error), ecc: num(o.eccentricity2), a0: num(o.semi_major_axis2), significance: num(o.significance) });
+      map.set(o.source_id, list);
+    }
+  }
   return map;
 }
 

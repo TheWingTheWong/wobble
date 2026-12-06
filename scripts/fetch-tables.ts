@@ -1,6 +1,7 @@
 // Download the catalogue tables wobble compares against.
-//   node scripts/fetch-tables.ts [orbits|astrometry|candidates|controls]
-// Writes data/candidates.csv, data/esa_orbits.csv and data/esa_astrometry.csv.
+//   node scripts/fetch-tables.ts [orbits|multiple|astrometry|candidates|controls]
+// Writes data/candidates.csv, data/esa_orbits.csv, data/esa_multiple.csv, data/esa_astrometry.csv
+// and (when data/control_ids.txt exists) data/control_astrometry.csv.
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { adql } from "./archive.ts";
 
@@ -24,6 +25,13 @@ const tables: [string, string][] = [
     "data/esa_orbits.csv",
     `SELECT ${ORBIT_COLS.map((c) => "o." + c).join(", ")} FROM gaiadr4.nss_two_body_orbit AS o ` +
       "JOIN gaiadr4.gaia_exoplanet_candidates AS c ON o.source_id = c.source_id",
+  ],
+  [
+    // Stars ESA fitted with two companions (or an orbit plus a trend): period and period2.
+    "data/esa_multiple.csv",
+    "SELECT m.source_id, m.solution_type, m.period, m.period_error, m.eccentricity, m.semi_major_axis, m.significance, " +
+      "m.period2, m.period2_error, m.eccentricity2, m.semi_major_axis2 FROM gaiadr4.nss_multiple_orbits AS m " +
+      "JOIN gaiadr4.gaia_exoplanet_candidates AS c ON m.source_id = c.source_id",
   ],
   [
     "data/esa_astrometry.csv",
