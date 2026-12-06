@@ -347,7 +347,7 @@ export function fitFixedPeriod(e: Epochs, P: number, jitter: number): OrbitFit {
   const obj = (x: number[]) => orbitAt(e, P, toEcc(x[0]), x[1] * P, jitter, false).chi2;
   const r = nelderMead(obj, [fromEcc(best.ecc), best.tp / P], [0.5, 0.08], 300);
   const tp = (((r.x[1] * P) % P) + P) % P;
-  return orbitAt(e, P, toEcc(r.x[0]), tp, undefined, false);
+  return orbitAt(e, P, toEcc(r.x[0]), tp, undefined, true);
 }
 
 export interface SearchResult {
@@ -375,9 +375,28 @@ export function searchOrbit(e: Epochs, opts: { peaks?: number; minPeriod?: numbe
   return { single, pgram, candidates, best, dBIC: deltaBIC(single, best, n) };
 }
 
-/** BIC(single) - BIC(orbit). Single: 6 linear + jitter; orbit: 10 linear + P, e, tp + jitter. */
-export function deltaBIC(single: LinearFit, orbit: LinearFit, n: number): number {
-  return single.m2logl + 7 * Math.log(n) - (orbit.m2logl + 14 * Math.log(n));
+/**
+ * BIC(single) - BIC(orbit). Single: 6 linear + jitter = 7 parameters; orbit: 10 linear + e, tp + jitter,
+ * plus P when the period was searched for (14) rather than given (13).
+ */
+export function deltaBIC(single: LinearFit, orbit: LinearFit, n: number, periodFree = true): number {
+  return single.m2logl + 7 * Math.log(n) - (orbit.m2logl + (periodFree ? 14 : 13) * Math.log(n));
+}
+
+/** a0 / sigma(a0), propagating the Thiele-Innes covariance through campbell() numerically. */
+export function a0Significance(fit: OrbitFit): number {
+  const ti = [fit.x[6], fit.x[7], fit.x[8], fit.x[9]];
+  const a = (v: number[]) => campbell(v[0], v[1], v[2], v[3]).a;
+  const a0 = a(ti);
+  const grad = ti.map((_, k) => {
+    const h = 1e-6 * Math.max(1e-3, Math.abs(ti[k]));
+    const up = [...ti], dn = [...ti];
+    up[k] += h; dn[k] -= h;
+    return (a(up) - a(dn)) / (2 * h);
+  });
+  let v = 0;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) v += grad[i] * grad[j] * fit.cov[(6 + i) * 10 + (6 + j)];
+  return v > 0 ? a0 / Math.sqrt(v) : 0;
 }
 
 /** Observation baseline in days. */
