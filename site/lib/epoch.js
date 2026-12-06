@@ -32,6 +32,12 @@ export const DAYS_PER_YEAR = 365.25;
                     
                                                   
                       
+     
+                                                                                                        
+                                                                                                         
+                               
+     
+                 
  
 
 function parseTuple(cell        )           {
@@ -138,7 +144,7 @@ export function subset(e        , keep                   )         {
     return out;
   };
   return {
-    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0,
+    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0, trend: e.trend,
     t: pick(e.t), sin: pick(e.sin), cos: pick(e.cos), fal: pick(e.fal), cf: pick(e.cf),
     w: pick(e.w), sig: pick(e.sig), transit: pick(e.transit),
   };
@@ -187,7 +193,7 @@ export function normalPoints(e        , residualOf                        )     
     out.fal.push(sf / sw); out.cf.push(scf / sw); out.w.push(mean); out.sig.push(formal); out.transit.push(tr);
   }
   return {
-    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0,
+    sourceId: e.sourceId, ra0: e.ra0, dec0: e.dec0, trend: e.trend,
     t: Float64Array.from(out.t), sin: Float64Array.from(out.sin), cos: Float64Array.from(out.cos),
     fal: Float64Array.from(out.fal), cf: Float64Array.from(out.cf), w: Float64Array.from(out.w),
     sig: Float64Array.from(out.sig), transit: Int32Array.from(out.transit),

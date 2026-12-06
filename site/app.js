@@ -27,7 +27,7 @@ let t0Anim = performance.now();
 // ---------- data ----------
 const shardCache = new Map();
 async function loadStar(id) {
-  const key = id.slice(-2);
+  const key = id.slice(-6, -4);
   if (!shardCache.has(key)) shardCache.set(key, fetch(`data/stars/${key}.json`).then((r) => r.json()));
   const shard = await shardCache.get(key);
   return shard[id];
@@ -35,7 +35,9 @@ async function loadStar(id) {
 
 function epochsOf(s) {
   const n = s.pts.length;
-  const trend = Math.max(0, ...s.esa.map((e) => (/Jerk/.test(e.type) ? 2 : /Acceleration/.test(e.type) ? 1 : 0)));
+  // The stored best fit is from the plain-orbit family if ESA has any plain solution, else from the trend family.
+  const degs = s.esa.map((e) => (/Jerk/.test(e.type) ? 2 : /Acceleration/.test(e.type) ? 1 : 0));
+  const trend = !degs.length || degs.includes(0) ? 0 : Math.min(...degs);
   const col = (k) => Float64Array.from(s.pts, (p) => p[k]);
   return { sourceId: s.id, ra0: s.ra0, dec0: s.dec0, t: col(0), sin: col(1), cos: col(2), fal: col(3), cf: col(4), w: col(5), sig: col(6), transit: Int32Array.from({ length: n }, (_, i) => i), trend };
 }

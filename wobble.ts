@@ -5,7 +5,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { parseEpochCsv } from "./src/epoch.ts";
-import { analyseStar, type EsaOrbit } from "./src/star.ts";
+import { analyseStar, trendOf, type EsaOrbit } from "./src/star.ts";
 import { a0Significance } from "./src/fit.ts";
 import { RULES } from "./src/classify.ts";
 import { adql, epochAstrometry, parseCsv } from "./scripts/archive.ts";
@@ -42,7 +42,7 @@ if (!esa.length) console.log("ESA          no orbit solution with a period for t
 esa.forEach((o, i) => {
   const fo = r.forced[i];
   console.log(`ESA #${i + 1}       ${o.solutionType}: P = ${f(o.period, 2)} ± ${f(o.periodError, 2)} d  e = ${f(o.ecc ?? NaN)}  a0 = ${f(o.a0 ?? NaN, 4)} mas` +
-    (fo ? `  | our fit at that period: ΔBIC ${f(r.forcedDBIC[i], 1)}, -2lnL ${fo.m2logl - b.m2logl >= 0 ? "+" : ""}${f(fo.m2logl - b.m2logl, 1)} vs our best` : ""));
+    (fo ? `  | our fit at that period: ΔBIC ${f(r.forcedDBIC[i], 1)}` + (trendOf(o.solutionType) ? " (with ESA's trend terms)" : `, -2lnL ${fo.m2logl - b.m2logl >= 0 ? "+" : ""}${f(fo.m2logl - b.m2logl, 1)} vs our best`) : ""));
 });
 const open = esa.length && !r.closed ? ` [open orbit: an ESA period is >= ${RULES.closedFraction} x baseline]` : "";
 const verdict = r.klass.klass === "trend" ? "nothing to compare (ESA gives no period)" : r.klass.klass + (r.klass.alias ? ` (${r.klass.alias})` : "");

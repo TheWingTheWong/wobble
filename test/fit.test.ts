@@ -168,3 +168,23 @@ test("acceleration terms: an orbit on top of a quadratic trend is recovered only
   const forced = fitFixedPeriod({ ...base, w, trend: 1 }, truth.P, withTrend.single.jitter);
   assert.ok(forced.m2logl - withTrend.best.m2logl < 2);
 });
+
+test("analyseStar compares each ESA solution within its own model family", async () => {
+  const { analyseStar } = await import("../src/star.ts");
+  const ccd = fixture();
+  // Inject a clear 700-day orbit at CCD level.
+  const [A, B, F, G] = thieleInnes(0.6, 1.1, 0.4, 1.3);
+  const w = Float64Array.from(ccd.w, (v, i) => {
+    const [x, y] = orbitXY(ccd.t[i] * DAYS_PER_YEAR, 700, 0.3, 100);
+    return v + ccd.sin[i] * (B * x + G * y) + ccd.cos[i] * (A * x + F * y);
+  });
+  const r = analyseStar({ ...ccd, w }, [
+    { solutionType: "Orbital", period: 700, periodError: 10 },
+    { solutionType: "OrbitalAlternativeJerk", period: 1500, periodError: 100 },
+  ]);
+  assert.equal(r.klass.klass, "agree");
+  assert.equal(r.klass.solution, 0);
+  // The jerk terms must not leak into the plain-orbit forced fit.
+  assert.ok(r.forcedDBIC[0] > 50, `forced ΔBIC at the true period ${r.forcedDBIC[0]}`);
+  assert.equal(r.search.best.x.length, 10);
+});

@@ -50,7 +50,7 @@ for (const f of existsSync("data/cache") ? readdirSync("data/cache") : []) {
     pts: s.pts.map((p: number[]) => [+p[0].toFixed(5), +p[1].toFixed(4), +p[2].toFixed(4), +p[3].toFixed(4), +p[4].toPrecision(3), +p[5].toFixed(3), +p[6].toPrecision(3)]),
     esa: s.esa.map((e: { forced: Record<string, unknown> | null }) => ({ ...e, forced: e.forced ? { dBIC: e.forced.dBIC, sig: e.forced.sig } : null })),
   };
-  const key = s.id.slice(-2);
+  const key = s.id.slice(-6, -4); // the last digits of a source_id are not uniformly spread
   const shard = shards.get(key) ?? {};
   shard[s.id] = { ...slim, name: c?.known_system ?? "", cand: c?.gaia_candidate_id ?? "", origin: c?.origin ?? "", g, ra: a ? +a.ra : s.ra0, dec: a ? +a.dec : s.dec0 };
   shards.set(key, shard);

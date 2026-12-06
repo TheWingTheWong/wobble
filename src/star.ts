@@ -3,7 +3,7 @@
 
 import { normalPoints, type Epochs } from "./epoch.ts";
 import { searchOrbit, fitFixedPeriod, deltaBIC, baselineDays, type OrbitFit, type SearchResult } from "./fit.ts";
-import { classify, isClosed, type Classification, type EsaSolution } from "./classify.ts";
+import { classify, isClosed, CLASS_ORDER, type Classification } from "./classify.ts";
 
 export interface EsaOrbit {
   solutionType: string;
@@ -28,31 +28,43 @@ export interface StarResult {
   ms: number;
 }
 
+/** Polynomial trend degree implied by an ESA solution type (acceleration 1, jerk 2). */
+export function trendOf(solutionType: string): number {
+  return /Jerk/.test(solutionType) ? 2 : /Acceleration/.test(solutionType) ? 1 : 0;
+}
+
 export function analyseStar(ccd: Epochs, esa: EsaOrbit[]): StarResult {
   const t0 = performance.now();
-  // Compare like with like: if ESA's solution carries acceleration (or jerk) terms, so do all our models.
-  const trend = Math.max(0, ...esa.map((s) => (/Jerk/.test(s.solutionType) ? 2 : /Acceleration/.test(s.solutionType) ? 1 : 0)));
-  const np = { ...normalPoints(ccd), trend };
-  const search = searchOrbit(np);
-  const baseline = baselineDays(np);
-  const forced = esa.map((s) =>
-    Number.isFinite(s.period) && s.period > 0 ? fitFixedPeriod(np, s.period, search.single.jitter) : (null as unknown as OrbitFit),
-  );
-  const forcedDBIC = forced.map((f) => (f ? deltaBIC(search.single, f, np.t.length, false) : NaN));
-  const esaSolutions: EsaSolution[] = esa.map((s, i) => ({
-    period: s.period,
-    periodError: s.periodError,
-    forcedM2logL: forced[i]?.m2logl ?? NaN,
-    forcedDBIC: forcedDBIC[i],
-  }));
-  const klass = classify(
-    { period: search.best.period, periodError: search.best.periodError, m2logl: search.best.m2logl, dBIC: search.dBIC },
-    esaSolutions,
-  );
+  const np0 = normalPoints(ccd);
+  // Compare like with like: a solution with acceleration (or jerk) terms is compared with wobble models that
+  // carry the same terms, and a plain orbit with plain models. So the blind search runs once per family needed.
+  const degrees = [...new Set(esa.map((s) => trendOf(s.solutionType)))];
+  if (!degrees.length) degrees.push(0);
+  const primary = degrees.includes(0) ? 0 : Math.min(...degrees);
+  const searches = new Map<number, SearchResult>();
+  for (const d of degrees) searches.set(d, searchOrbit({ ...np0, trend: d }));
+  const search = searches.get(primary)!;
+  const baseline = baselineDays(np0);
+  const forced = esa.map((s) => {
+    if (!(Number.isFinite(s.period) && s.period > 0)) return null as unknown as OrbitFit;
+    const d = trendOf(s.solutionType);
+    return fitFixedPeriod({ ...np0, trend: d }, s.period, searches.get(d)!.single.jitter);
+  });
+  const forcedDBIC = forced.map((f, i) => (f ? deltaBIC(searches.get(trendOf(esa[i].solutionType))!.single, f, np0.t.length, false) : NaN));
+  // Classify each solution against the blind search of its own model family; the best class wins.
+  let klass: Classification = { klass: "trend", solution: -1 };
+  esa.forEach((s, i) => {
+    const sr = searches.get(trendOf(s.solutionType))!;
+    const c = classify(
+      { period: sr.best.period, periodError: sr.best.periodError, m2logl: sr.best.m2logl, dBIC: sr.dBIC },
+      [{ period: s.period, periodError: s.periodError, forcedM2logL: forced[i]?.m2logl ?? NaN, forcedDBIC: forcedDBIC[i] }],
+    );
+    if (CLASS_ORDER.indexOf(c.klass) < CLASS_ORDER.indexOf(klass.klass)) klass = { ...c, solution: c.solution >= 0 ? i : -1 };
+  });
   return {
     sourceId: ccd.sourceId,
     nCcd: ccd.t.length,
-    nTransits: np.t.length,
+    nTransits: np0.t.length,
     baseline,
     search,
     forced,

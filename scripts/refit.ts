@@ -12,9 +12,14 @@ import { parseCsv } from "./archive.ts";
 
 const CACHE = "data/cache";
 
+export const SPECTRO_ONLY = /^(SB1|SB2|EclipsingBinary|EclipsingSpectroSB2)$/;
+
 export function loadEsaOrbits(): Map<string, EsaOrbit[]> {
   const map = new Map<string, EsaOrbit[]>();
   for (const o of parseCsv(readFileSync("data/esa_orbits.csv", "utf8"))) {
+    // Purely spectroscopic or photometric solutions (SB1, SB2, eclipsing) make no astrometric claim; a
+    // 3-day SB1 orbit is far below what the abscissae can see, so comparing against it is meaningless.
+    if (SPECTRO_ONLY.test(o.solution_type)) continue;
     const list = map.get(o.source_id) ?? [];
     const num = (v: string) => (v === "" ? NaN : +v);
     list.push({

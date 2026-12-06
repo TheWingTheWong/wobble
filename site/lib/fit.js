@@ -19,10 +19,23 @@ import { orbitXY, campbell } from "./kepler.js";
 export const SINGLE_PARAMS = ["ra_offset", "dec_offset", "parallax", "pmra", "pmdec", "pseudocolour"]         ;
 export const ORBIT_PARAMS = [...SINGLE_PARAMS, "A", "B", "F", "G"]         ;
 
+/** Number of trend columns (acceleration, jerk) the epochs ask for. */
+export function trendCount(e        )         {
+  return 2 * (e.trend ?? 0);
+}
+
 /** Fill the 6 single-star design coefficients of observation i. */
 function singleRow(e        , i        , row              )       {
   const s = e.sin[i], c = e.cos[i], t = e.t[i];
   row[0] = s; row[1] = c; row[2] = e.fal[i]; row[3] = s * t; row[4] = c * t; row[5] = e.cf[i];
+}
+
+/** Fill the trend columns (t^2/2 and t^3/6 along each axis) starting at row[at]. */
+function trendRow(e        , i        , row              , at        )       {
+  const deg = e.trend ?? 0;
+  const s = e.sin[i], c = e.cos[i], t = e.t[i];
+  if (deg >= 1) { row[at] = 0.5 * t * t * s; row[at + 1] = 0.5 * t * t * c; }
+  if (deg >= 2) { row[at + 2] = (t * t * t * s) / 6; row[at + 3] = (t * t * t * c) / 6; }
 }
 
 function weights(e        , jitter        )               {
@@ -90,14 +103,15 @@ function solveWithJitter(e        , p        , fill                             
  
 
 export function fitSingle(e        , opts                      = {})            {
-  const fill = (i        , row              ) => singleRow(e, i, row);
-  const f = solveWithJitter(e, 6, fill, true, opts.jitter);
+  const p = 6 + trendCount(e);
+  const fill = (i        , row              ) => { singleRow(e, i, row); trendRow(e, i, row, 6); };
+  const f = solveWithJitter(e, p, fill, true, opts.jitter);
   const residuals = new Float64Array(e.t.length);
-  const row = new Float64Array(6);
+  const row = new Float64Array(p);
   for (let i = 0; i < e.t.length; i++) {
     fill(i, row);
     let m = 0;
-    for (let k = 0; k < 6; k++) m += row[k] * f.x[k];
+    for (let k = 0; k < p; k++) m += row[k] * f.x[k];
     residuals[i] = e.w[i] - m;
   }
   return { ...f, kind: "single", residuals };
@@ -118,6 +132,7 @@ function orbitFill(ep        , period        , ecc        , tp        ) {
     row[7] = s * X[i]; // B
     row[8] = c * Y[i]; // F
     row[9] = s * Y[i]; // G
+    trendRow(ep, i, row, 10); // trend terms, if any, come after the Thiele-Innes constants
   };
 }
 
@@ -143,36 +158,40 @@ export function periodogram(e        , opts                                     
   const df = 1 / (over * span);
   const jitter = opts.jitter ?? fitSingle(e).jitter;
   const wt = weights(e, jitter);
-  // The 6x6 single-star block and its right-hand side are the same at every period.
-  const base = new Normal(6);
-  const row6 = new Float64Array(6);
+  // The single-star block (6 + trend columns) and its right-hand side are the same at every period;
+  // the four orbit columns are appended after it.
+  const ns = 6 + trendCount(e), no = ns + 4;
+  const base = new Normal(ns);
+  const rowS = new Float64Array(ns);
   for (let i = 0; i < e.t.length; i++) {
-    singleRow(e, i, row6);
-    base.add(row6, e.w[i], wt[i]);
+    singleRow(e, i, rowS);
+    trendRow(e, i, rowS, 6);
+    base.add(rowS, e.w[i], wt[i]);
   }
   const chi2Single = base.solve().chi2;
   const freqs           = [];
   for (let f = 1 / maxP; f <= 1 / minP; f += df) freqs.push(f);
   const periods = new Float64Array(freqs.length);
   const power = new Float64Array(freqs.length);
-  const row = new Float64Array(10);
+  const row = new Float64Array(no);
   freqs.forEach((f, k) => {
-    const ne = new Normal(10);
+    const ne = new Normal(no);
     // Seed with the shared block, then add the orbit columns.
-    for (let a = 0; a < 6; a++) for (let b = 0; b <= a; b++) ne.n[a * 10 + b] = base.n[a * 6 + b];
-    for (let a = 0; a < 6; a++) ne.b[a] = base.b[a];
+    for (let a = 0; a < ns; a++) for (let b = 0; b <= a; b++) ne.n[a * no + b] = base.n[a * ns + b];
+    for (let a = 0; a < ns; a++) ne.b[a] = base.b[a];
     ne.yy = base.yy;
     const w = 2 * Math.PI * f;
     for (let i = 0; i < e.t.length; i++) {
       singleRow(e, i, row);
+      trendRow(e, i, row, 6);
       const cw = Math.cos(w * tDays[i]), sw = Math.sin(w * tDays[i]);
       const s = e.sin[i], c = e.cos[i];
-      row[6] = c * cw; row[7] = s * cw; row[8] = c * sw; row[9] = s * sw;
+      row[ns] = c * cw; row[ns + 1] = s * cw; row[ns + 2] = c * sw; row[ns + 3] = s * sw;
       const wi = wt[i], yi = e.w[i];
-      for (let a = 6; a < 10; a++) {
+      for (let a = ns; a < no; a++) {
         const ra = row[a] * wi;
         ne.b[a] += ra * yi;
-        for (let b = 0; b <= a; b++) ne.n[a * 10 + b] += ra * row[b];
+        for (let b = 0; b <= a; b++) ne.n[a * no + b] += ra * row[b];
       }
     }
     periods[k] = 1 / f;
@@ -212,7 +231,7 @@ export function topPeaks(power              , count        , minSep = 3)        
  
 
 function orbitAt(e        , P        , ecc        , tp        , jitter                    , wantCov         )           {
-  const f = solveWithJitter(e, 10, orbitFill(e, P, ecc, tp), wantCov, jitter);
+  const f = solveWithJitter(e, 10 + trendCount(e), orbitFill(e, P, ecc, tp), wantCov, jitter);
   const [A, B, F, G] = [f.x[6], f.x[7], f.x[8], f.x[9]];
   const c = campbell(A, B, F, G);
   return { ...f, kind: "orbit", period: P, periodError: NaN, ecc, tp, a0: c.a, inc: c.inc, omega: c.omega, node: c.node };
@@ -396,7 +415,8 @@ export function a0Significance(fit          )         {
     return (a(up) - a(dn)) / (2 * h);
   });
   let v = 0;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) v += grad[i] * grad[j] * fit.cov[(6 + i) * 10 + (6 + j)];
+  const p = fit.x.length;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) v += grad[i] * grad[j] * fit.cov[(6 + i) * p + (6 + j)];
   return v > 0 ? a0 / Math.sqrt(v) : 0;
 }
 
