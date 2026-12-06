@@ -1,0 +1,41 @@
+// Download the catalogue tables wobble compares against.
+//   node scripts/fetch-tables.ts [orbits|astrometry|candidates]
+// Writes data/candidates.csv, data/esa_orbits.csv and data/esa_astrometry.csv.
+import { writeFileSync } from "node:fs";
+import { adql } from "./archive.ts";
+
+const ORBIT_COLS = [
+  "source_id", "solution_type", "period", "period_error", "t_periastron", "t_periastron_error",
+  "eccentricity", "eccentricity_error", "a_thiele_innes", "a_thiele_innes_error", "b_thiele_innes",
+  "b_thiele_innes_error", "f_thiele_innes", "f_thiele_innes_error", "g_thiele_innes", "g_thiele_innes_error",
+  "semi_major_axis", "semi_major_axis_error", "inclination", "arg_periastron", "pos_ascending_node",
+  "parallax", "parallax_error", "pmra", "pmdec", "significance", "astrometric_jitter", "n_significant_periods", "highest_peaks_ratio", "bic", "efficiency", "goodness_of_fit", "bit_index", "flags",
+].map((c) => (c === "goodness_of_fit" ? "gof" : c));
+
+const ASTRO_COLS = [
+  "source_id", "ra", "dec", "parallax", "parallax_error", "pmra", "pmra_error", "pmdec", "pmdec_error",
+  "pseudocolour", "ruwe", "astrometric_excess_noise", "phot_g_mean_mag", "astrometric_params", "nu_eff_used_in_astrometry", "astrometric_n_good_obs_al",
+  "ra_error", "dec_error", "pseudocolour_error", "astrometric_gof_al", "ref_epoch",
+];
+
+const tables: [string, string][] = [
+  ["data/candidates.csv", "SELECT * FROM gaiadr4.gaia_exoplanet_candidates"],
+  [
+    "data/esa_orbits.csv",
+    `SELECT ${ORBIT_COLS.map((c) => "o." + c).join(", ")} FROM gaiadr4.nss_two_body_orbit AS o ` +
+      "JOIN gaiadr4.gaia_exoplanet_candidates AS c ON o.source_id = c.source_id",
+  ],
+  [
+    "data/esa_astrometry.csv",
+    `SELECT ${ASTRO_COLS.map((c) => "s." + c).join(", ")} FROM gaiadr4.gaia_source AS s ` +
+      "JOIN gaiadr4.gaia_exoplanet_candidates AS c ON s.source_id = c.source_id",
+  ],
+];
+
+const only = process.argv[2]; // optional substring filter, e.g. "orbits"
+for (const [path, query] of tables) {
+  if (only && !path.includes(only)) continue;
+  const csv = await adql(query);
+  writeFileSync(path, csv);
+  console.log(`${path}: ${csv.trimEnd().split("\n").length - 1} rows`);
+}

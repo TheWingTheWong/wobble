@@ -1,0 +1,6 @@
+data/raw/
+data/cache/
+node_modules/
+.publish.json
+*.log
+.DS_Store
