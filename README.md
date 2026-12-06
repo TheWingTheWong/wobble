@@ -1,5 +1,7 @@
 # wobble
 
+[![Launch video](assets/launch.png)](assets/launch.mp4)
+
 Gaia DR4 (2 December 2026) names 8,218 stars whose wobble on the sky is ESA's evidence for an unseen
 planet or brown dwarf, and for the first time publishes the individual measurements behind them.
 wobble refits those stars from the measurements with independent code and a blind period search,
