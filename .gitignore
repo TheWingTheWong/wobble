@@ -4,5 +4,3 @@ node_modules/
 .publish.json
 *.log
 .DS_Store
-site/lib/
-site/data/stars/

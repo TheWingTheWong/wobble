@@ -9,14 +9,19 @@ const CLASS_LABEL = {
   agree: "same orbit as ESA", alias: "alias of ESA's period", ambiguous: "data can't decide", different: "different period",
   "no-orbit": "no significant orbit", "search-miss": "our search missed it", trend: "no ESA period",
 };
-const CLASS_COLOR = { agree: "#3fb950", alias: "#d29922", ambiguous: "#e3b341", different: "#f85149", "no-orbit": "#6e7681", "search-miss": "#8b949e", trend: "#484f58" };
+const CLASS_COLOR = { agree: "#3987e5", alias: "#199e70", ambiguous: "#c98500", different: "#9085e9", "search-miss": "#d95926", "no-orbit": "#6e7681", trend: "#3d444d" };
 const FEATURED = "1064120689236346496";
 
 let index = null;
 let star = null; // current star record
 let model = null; // current displayed fit { x, P, e, tp, jitter, label }
-let mode = "orbit";
-let playing = !new URLSearchParams(location.search).has("still");
+// URL options: ?still (no animation), ?t=0..1 (freeze at that fraction of the 66 months),
+// ?mode=full|loop|orbit, ?embed (only the sky canvas; used to render the README animation)
+const params = new URLSearchParams(location.search);
+const FIXED_T = params.has("t") ? +params.get("t") : null;
+let mode = params.get("mode") || "orbit";
+let playing = !params.has("still");
+if (params.has("embed")) document.body.classList.add("embed");
 let t0Anim = performance.now();
 
 // ---------- data ----------
@@ -131,7 +136,7 @@ function drawSky(now) {
   const X = (x) => W / 2 - (x - P.cx) * scale; // east to the left
   const Y = (y) => H / 2 - (y - P.cy) * scale;
   const dur = 14000;
-  const frac = playing ? ((now - t0Anim) % dur) / dur : 1;
+  const frac = FIXED_T !== null ? FIXED_T : playing ? ((now - t0Anim) % dur) / dur : 1;
   const tNow = P.tmin + frac * (P.tmax - P.tmin);
 
   // measurement lines: each is the set of sky positions consistent with one along-scan measurement,
@@ -293,6 +298,7 @@ document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
   mode = b.dataset.mode;
   document.querySelectorAll(".seg button").forEach((o) => o.classList.toggle("on", o === b));
 }));
+document.querySelectorAll(".seg button").forEach((o) => o.classList.toggle("on", o.dataset.mode === mode));
 $("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; t0Anim = performance.now(); };
 
 // ---------- summary and catalogue ----------
@@ -313,6 +319,7 @@ function renderSummary() {
     const fake = (fr, n) => Object.entries(fr).flatMap(([k, f]) => Array(Math.round(f * n)).fill({ klass: k }));
     html += bar("Expected if ESA's closed orbits were all exact (injection)", fake(c.closedSelected, 1000));
   }
+  html += `<div class="legend">${order.map((k) => `<span><i style="background:${CLASS_COLOR[k]}"></i>${CLASS_LABEL[k]}</span>`).join("")}</div>`;
   $("bars").innerHTML = html;
   $("summary-note").textContent = `${rows.length.toLocaleString()} stars refit. "Closed" means every ESA period is shorter than 0.8 of Gaia's ~2,000-day baseline; open orbits mostly measure curvature, not a full period.`;
 }

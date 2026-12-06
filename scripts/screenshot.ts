@@ -1,5 +1,5 @@
 // Render the explorer in headless Chrome and save screenshots.
-//   node scripts/screenshot.ts [out=assets/explorer.png] [hash] [width] [height]
+//   node scripts/screenshot.ts [out=assets/explorer.png] [hash] [width] [height] [query=still]
 // Serves site/ on a local port, so it needs no other tools.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { extname, join, resolve } from "node:path";
 
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const [out = "assets/explorer.png", hash = "", width = "1280", height = "1500"] = process.argv.slice(2);
+const [out = "assets/explorer.png", hash = "", width = "1280", height = "1500", query = "still"] = process.argv.slice(2);
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png" };
 
 const root = resolve("site");
@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 const port = (server.address() as { port: number }).port;
-const url = `http://127.0.0.1:${port}/?still${hash ? "#" + hash : ""}`;
+const url = `http://127.0.0.1:${port}/?${query}${hash ? "#" + hash : ""}`;
 
 // Async spawn: the page is served from this process, so the event loop must keep running.
 const child = spawn(CHROME, [
