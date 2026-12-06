@@ -10,6 +10,10 @@ interface Row {
   source_id: string; klass: string; alias: string; closed: boolean; dBIC: number; P: number; Perr: number;
   e: number; a0: number; esaTypes: string; esaPeriods: string; matchedP: number; origin: string; nTransits: number; baseline: number;
   forcedDBICmax: number;
+  /** wobble's -2 ln L at its blind best, and per ESA solution (';'-separated, same order as esaPeriods) */
+  m2logl: number; esaForcedM2logL: string; esaForcedDBIC: string; esaSig: string;
+  /** refined blind peaks as period:-2lnL */
+  peaks: string;
 }
 
 const candidates = new Map(parseCsv(readFileSync("data/candidates.csv", "utf8")).map((r) => [r.source_id, r]));
@@ -29,6 +33,11 @@ if (existsSync("data/cache")) {
       origin: candidates.get(s.id)?.origin ?? "",
       nTransits: s.nTransits, baseline: s.baseline,
       forcedDBICmax: Math.max(-1e9, ...s.esa.map((x: { forced: { dBIC: number } | null }) => x.forced?.dBIC ?? -1e9)),
+      m2logl: s.best.m2logl,
+      esaForcedM2logL: s.esa.map((x: { forced: { m2logl: number } | null }) => x.forced?.m2logl ?? "").join(";"),
+      esaForcedDBIC: s.esa.map((x: { forced: { dBIC: number } | null }) => x.forced?.dBIC ?? "").join(";"),
+      esaSig: s.esa.map((x: { sig: number | null }) => (x.sig == null ? "" : x.sig)).join(";"),
+      peaks: s.peaks.map((p: { P: number; m2logl: number }) => `${p.P}:${p.m2logl}`).join(";"),
     });
   }
   rows.sort((a, b) => (a.source_id < b.source_id ? -1 : 1));
@@ -69,11 +78,12 @@ for (const t of ["Orbital", "OrbitalAlternative", "OrbitalPoorlyConstrained"]) {
 const originOf = (r: Row) => r.origin.split(";").filter((o) => !o.startsWith("Gaia")).sort().join("+") || r.origin;
 const origins = [...new Set(withPeriod.map(originOf))].sort();
 console.log("\nclosed orbits by ESA origin flag:");
-console.log("  origin".padEnd(28) + CLASS_ORDER.slice(0, 6).map((k) => k.padStart(12)).join(""));
+console.log("  origin".padEnd(28) + "within 5%".padStart(12) + CLASS_ORDER.slice(0, 6).map((k) => k.padStart(12)).join(""));
+const within5 = (r: Row) => r.klass === "agree" && Math.abs(r.P - r.matchedP) <= 0.05 * r.matchedP;
 for (const o of origins) {
   const sel = withPeriod.filter((r) => r.closed && originOf(r) === o);
   if (sel.length < 10) continue;
-  console.log(`  ${o.padEnd(26)}` + CLASS_ORDER.slice(0, 6).map((k) => pct(sel.filter((r) => r.klass === k).length, sel.length).padStart(12)).join("") + `   n=${sel.length}`);
+  console.log(`  ${o.padEnd(26)}` + pct(sel.filter(within5).length, sel.length).padStart(12) + CLASS_ORDER.slice(0, 6).map((k) => pct(sel.filter((r) => r.klass === k).length, sel.length).padStart(12)).join("") + `   n=${sel.length}`);
 }
 const aliases = withPeriod.filter((r) => r.klass === "alias");
 const fam = new Map<string, number>();

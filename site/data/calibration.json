@@ -1,29 +1,176 @@
 {
- "closedSelected": {
-  "agree": 0.9449,
-  "alias": 0.002,
-  "search-miss": 0.0029,
-  "ambiguous": 0.0204,
-  "different": 0.0106,
-  "no-orbit": 0.0192
+ "verdicts": [
+  [
+   "same5",
+   "same period, within 5%"
+  ],
+  [
+   "sameErr",
+   "same period within errors, more than 5% off"
+  ],
+  [
+   "alias",
+   "alias of ESA's period"
+  ],
+  [
+   "ambiguous",
+   "data can't decide"
+  ],
+  [
+   "differentGood",
+   "a different, well-constrained period"
+  ],
+  [
+   "unsupported",
+   "ESA's period not supported, no good alternative"
+  ],
+  [
+   "miss",
+   "wobble's search missed ESA's better period"
+  ],
+  [
+   "none",
+   "no significant orbit"
+  ]
+ ],
+ "closed": {
+  "observed": {
+   "same5": 0.7903,
+   "sameErr": 0.109,
+   "alias": 0.0048,
+   "ambiguous": 0.0213,
+   "differentGood": 0.0019,
+   "unsupported": 0.0081,
+   "miss": 0.0003,
+   "none": 0.0642
+  },
+  "n": 3100,
+  "expectedAll": {
+   "same5": 0.766,
+   "sameErr": 0.1189,
+   "alias": 0.0026,
+   "ambiguous": 0.0227,
+   "differentGood": 0.0048,
+   "unsupported": 0.0119,
+   "miss": 0.0026,
+   "none": 0.0704
+  },
+  "nAll": 2684,
+  "expectedSelected": {
+   "same5": 0.8237,
+   "sameErr": 0.1212,
+   "alias": 0.002,
+   "ambiguous": 0.0204,
+   "differentGood": 0.0033,
+   "unsupported": 0.0073,
+   "miss": 0.0029,
+   "none": 0.0192
+  },
+  "nSelected": 2451
  },
- "closedSelectedN": 2451,
- "closedAll": {
-  "agree": 0.8849,
-  "alias": 0.0026,
-  "search-miss": 0.0026,
-  "ambiguous": 0.0227,
-  "different": 0.0168,
-  "no-orbit": 0.0704
+ "open": {
+  "observed": {
+   "same5": 0.2889,
+   "sameErr": 0.6048,
+   "alias": 0.0516,
+   "ambiguous": 0.0366,
+   "differentGood": 0,
+   "unsupported": 0.0085,
+   "miss": 0.0058,
+   "none": 0.0038
+  },
+  "n": 2925,
+  "expectedAll": {
+   "same5": 0.336,
+   "sameErr": 0.5273,
+   "alias": 0.0358,
+   "ambiguous": 0.0433,
+   "differentGood": 0.0039,
+   "unsupported": 0.0052,
+   "miss": 0.0218,
+   "none": 0.0266
+  },
+  "nAll": 2289,
+  "expectedSelected": {
+   "same5": 0.3431,
+   "sameErr": 0.5425,
+   "alias": 0.0358,
+   "ambiguous": 0.0427,
+   "differentGood": 0.0018,
+   "unsupported": 0.0028,
+   "miss": 0.022,
+   "none": 0.0092
+  },
+  "nSelected": 2177
  },
- "closedAllN": 2684,
- "observedClosed": {
-  "agree": 0.8994,
-  "alias": 0.0048,
-  "search-miss": 0.0003,
-  "ambiguous": 0.0213,
-  "different": 0.01,
-  "no-orbit": 0.0642
+ "closed_Orbital": {
+  "observed": {
+   "same5": 0.8415,
+   "sameErr": 0.1013,
+   "alias": 0.0017,
+   "ambiguous": 0.0153,
+   "differentGood": 0.0008,
+   "unsupported": 0.0047,
+   "miss": 0,
+   "none": 0.0348
+  },
+  "n": 2359,
+  "expectedAll": {
+   "same5": 0.7817,
+   "sameErr": 0.1165,
+   "alias": 0.0022,
+   "ambiguous": 0.023,
+   "differentGood": 0.0053,
+   "unsupported": 0.0111,
+   "miss": 0.0009,
+   "none": 0.0593
+  },
+  "nAll": 2258,
+  "expectedSelected": {
+   "same5": 0.8323,
+   "sameErr": 0.1174,
+   "alias": 0.0024,
+   "ambiguous": 0.0201,
+   "differentGood": 0.0038,
+   "unsupported": 0.0067,
+   "miss": 0.001,
+   "none": 0.0163
+  },
+  "nSelected": 2087
  },
- "observedClosedN": 3100
+ "closed_OrbitalAlternative": {
+  "observed": {
+   "same5": 0.6667,
+   "sameErr": 0.0875,
+   "alias": 0.0056,
+   "ambiguous": 0.0428,
+   "differentGood": 0,
+   "unsupported": 0.013,
+   "miss": 0,
+   "none": 0.1844
+  },
+  "n": 537,
+  "expectedAll": {
+   "same5": 0.6751,
+   "sameErr": 0.1259,
+   "alias": 0.005,
+   "ambiguous": 0.0227,
+   "differentGood": 0.0025,
+   "unsupported": 0.0176,
+   "miss": 0.0126,
+   "none": 0.1385
+  },
+  "nAll": 397,
+  "expectedSelected": {
+   "same5": 0.7731,
+   "sameErr": 0.1373,
+   "alias": 0,
+   "ambiguous": 0.0239,
+   "differentGood": 0,
+   "unsupported": 0.0119,
+   "miss": 0.0149,
+   "none": 0.0388
+  },
+  "nSelected": 335
+ }
 }

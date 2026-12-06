@@ -60,3 +60,6 @@ body.embed .side, body.embed .controls, body.embed figcaption { display: none; }
 body.embed main, body.embed section { margin: 0; padding: 0; border: 0; max-width: none; background: var(--bg); }
 body.embed .grid { display: block; }
 body.embed canvas { border: 0; border-radius: 0; }
+
+#bars h3 { font-size: 14px; margin: 14px 0 4px; color: var(--dim); font-weight: 600; }
+#bars .row { grid-template-columns: 330px 1fr; }

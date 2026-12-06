@@ -45,7 +45,7 @@ function httpError(status: number, body: string): Error {
 }
 
 /** Fetch the DR4 epoch astrometry CSV for one source. */
-export async function epochAstrometry(sourceId: string, timeoutMs = 180_000): Promise<string> {
+export async function epochAstrometry(sourceId: string, timeoutMs = 180_000, tries = 6): Promise<string> {
   return withRetry(`epoch ${sourceId}`, async () => {
     const q = new URLSearchParams({
       RETRIEVAL_TYPE: "EPOCH_ASTROMETRY",
@@ -61,7 +61,7 @@ export async function epochAstrometry(sourceId: string, timeoutMs = 180_000): Pr
     // A response cut off mid-stream sometimes ends in an HTML error page; never keep a partial file.
     if (text.includes("<html") || text.includes("</html>")) throw new Error("truncated response with an HTML error tail");
     return text;
-  }, 6);
+  }, tries);
 }
 
 /** Parse a simple CSV (quoted fields allowed, no embedded newlines). */

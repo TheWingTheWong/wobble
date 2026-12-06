@@ -21,33 +21,41 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 // ---------- classes.svg ----------
 {
-  const closed = fits.filter((r) => r.closed === "true" && r.klass !== "trend");
-  const obs = Object.fromEntries(ORDER.map((k) => [k, closed.filter((r) => r.klass === k).length / closed.length]));
+  // Verdict colours: validated categorical hues with a lighter tint of the same hue for the weaker half
+  // of each split, and neutral gray for "no significant orbit".
+  const VC: Record<string, string> = {
+    same5: "#2a78d6", sameErr: "#9cc1ec", alias: "#1baf7a", ambiguous: "#eda100",
+    differentGood: "#6250d6", unsupported: "#bdb4ee", miss: "#eb6834", none: "#8b949e",
+  };
+  const verdicts: [string, string][] = cal.verdicts;
+  const c = cal.closed;
   const rows: [string, string, Record<string, number>][] = [
-    ["Gaia DR4 candidates, refit", `n = ${closed.length.toLocaleString("en-US")}`, obs],
-    ["ESA's own orbits injected into", `matched stars, n = ${cal.closedSelectedN.toLocaleString("en-US")}`, cal.closedSelected],
+    ["Gaia DR4 candidates, refit", `n = ${c.n.toLocaleString("en-US")} stars`, c.observed],
+    ["ESA's orbits injected into matched stars", `all, n = ${c.nAll.toLocaleString("en-US")}`, c.expectedAll],
+    ["…only those wobble sees at a0/σ > 5", `n = ${c.nSelected.toLocaleString("en-US")}`, c.expectedSelected],
   ];
-  const W = 860, H = 210, x0 = 250, bw = W - x0 - 30;
+  const W = 900, H = 290, x0 = 300, bw = W - x0 - 24;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" ${FONT}>`;
   svg += `<rect width="${W}" height="${H}" fill="${BG}"/>`;
-  svg += `<text x="20" y="28" font-size="15" font-weight="600" fill="${INK}">Closed orbits: does independent code find ESA's period?</text>`;
+  svg += `<text x="20" y="28" font-size="15" font-weight="600" fill="${INK}">Closed orbits: wobble's verdict on ESA's period, observed vs expected for correct orbits</text>`;
   rows.forEach(([a, b, fr], i) => {
-    const y = 52 + i * 52;
+    const y = 50 + i * 50;
     svg += `<text x="20" y="${y + 13}" font-size="13" fill="${INK}">${esc(a)}</text><text x="20" y="${y + 30}" font-size="12" fill="${MUTED}">${esc(b)}</text>`;
     let x = x0;
-    for (const k of ORDER) {
+    for (const [k, label] of verdicts) {
       const w = (fr[k] ?? 0) * bw;
       if (w <= 0) continue;
-      svg += `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0, w - 2).toFixed(1)}" height="30" rx="3" fill="${COLOR[k]}"><title>${LABEL[k]}: ${(100 * fr[k]).toFixed(1)}%</title></rect>`;
-      if (w > 46) svg += `<text x="${(x + 6).toFixed(1)}" y="${y + 20}" font-size="12" fill="#ffffff" font-weight="600">${(100 * fr[k]).toFixed(1)}%</text>`;
+      svg += `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0.5, w - 2).toFixed(1)}" height="30" rx="3" fill="${VC[k]}"><title>${esc(label)}: ${(100 * fr[k]).toFixed(1)}%</title></rect>`;
+      if (w > 46) svg += `<text x="${(x + 6).toFixed(1)}" y="${y + 20}" font-size="12" fill="${k === "sameErr" || k === "unsupported" ? INK : "#ffffff"}" font-weight="600">${(100 * fr[k]).toFixed(1)}%</text>`;
       x += w;
     }
   });
-  let lx = 20;
-  ORDER.forEach((k) => {
-    svg += `<rect x="${lx}" y="${H - 34}" width="10" height="10" rx="2" fill="${COLOR[k]}"/><text x="${lx + 15}" y="${H - 25}" font-size="12" fill="${MUTED}">${LABEL[k]}</text>`;
-    lx += 30 + LABEL[k].length * 6.4;
-  });
+  let lx = 20, ly = 214;
+  for (const [k, label] of verdicts) {
+    if (lx + label.length * 6.3 + 30 > W - 10) { lx = 20; ly += 20; }
+    svg += `<rect x="${lx}" y="${ly - 10}" width="10" height="10" rx="2" fill="${VC[k]}"/><text x="${lx + 15}" y="${ly}" font-size="12" fill="${MUTED}">${esc(label)}</text>`;
+    lx += 30 + label.length * 6.3;
+  }
   svg += `</svg>\n`;
   writeFileSync("assets/classes.svg", svg);
 }

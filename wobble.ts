@@ -2,7 +2,7 @@
 //   node wobble.ts <source_id> [--file epoch.csv[.gz]]
 // Downloads the epoch astrometry from the Gaia Archive (no account needed) unless the file is
 // already in data/raw/ or examples/; ESA's solutions come from the committed tables in data/.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { parseEpochCsv } from "./src/epoch.ts";
 import { analyseStar, trendOf, type EsaOrbit } from "./src/star.ts";
@@ -22,7 +22,14 @@ const fileArg = args.includes("--file")
   ? args[args.indexOf("--file") + 1]
   : [`data/raw/${id}.csv.gz`, `examples/${id}.csv.gz`].find((p) => existsSync(p)) ?? "";
 const readMaybeGz = (p: string) => (p.endsWith(".gz") ? gunzipSync(readFileSync(p)).toString() : readFileSync(p, "utf8"));
-const csv = existsSync(fileArg) ? readMaybeGz(fileArg) : await epochAstrometry(id);
+let csv: string;
+try {
+  csv = fileArg ? readMaybeGz(fileArg) : await epochAstrometry(id, 60_000, 2);
+} catch (err) {
+  console.error(`could not download ${id} from the Gaia Archive (${(err as Error).message.slice(0, 120)}).`);
+  console.error("Try one of the stars shipped in examples/: " + readdirSync("examples").map((f) => f.replace(".csv.gz", "")).join(", "));
+  process.exit(1);
+}
 
 // ESA's solutions: from the local tables for catalogue stars, otherwise straight from the archive.
 const num = (v: string) => (v === "" || v === undefined ? NaN : +v);

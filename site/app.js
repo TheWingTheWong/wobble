@@ -70,7 +70,12 @@ async function showStar(id) {
 function renderTable() {
   const s = star, b = s.best;
   const fmt = (v, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(d));
-  const pm = (v, e, d = 1) => (Number.isFinite(v) ? `${fmt(v, d)}${Number.isFinite(e) ? " ± " + fmt(e, d) : ""}` : "–");
+  // Enough decimals that the error is never shown as 0.0.
+  const pm = (v, e, d = 1) => {
+    if (!Number.isFinite(v)) return "–";
+    const dd = Number.isFinite(e) && e > 0 ? Math.max(d, Math.min(4, 1 - Math.floor(Math.log10(e)))) : d;
+    return `${fmt(v, dd)}${Number.isFinite(e) ? " ± " + fmt(e, dd) : ""}`;
+  };
   const rows = [["", "wobble (blind)", ...s.esa.map((e, i) => `ESA ${e.type}${s.esa.length > 1 ? " #" + (i + 1) : ""}`)]];
   rows.push(["period (d)", pm(b.P, b.Perr), ...s.esa.map((e) => pm(e.P, e.Perr))]);
   rows.push(["eccentricity", fmt(b.e), ...s.esa.map((e) => fmt(e.e))]);
@@ -274,7 +279,6 @@ function drawPgram() {
     if (Math.log10(tick) < lmin || Math.log10(tick) > lmax) continue;
     g.fillText(`${tick}`, X(tick) - 8, H - 6);
   }
-  g.fillText("period (d)", pad, 12);
   const tri = (x, y, up, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + (up ? 10 : -10)); g.lineTo(x + 6, y + (up ? 10 : -10)); g.fill(); };
   for (const e of star.esa) if (Number.isFinite(e.P) && e.P > 0) tri(X(Math.min(Math.max(e.P, 10 ** lmin), 10 ** lmax)), 14, false, "#f78166");
   tri(X(model.P), H - 34, true, "#58a6ff");
@@ -324,26 +328,31 @@ document.querySelectorAll(".seg button").forEach((o) => o.classList.toggle("on",
 $("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; t0Anim = performance.now(); };
 
 // ---------- summary and catalogue ----------
+// Verdict colours: validated categorical order (blue, aqua, yellow, violet, orange) with a lighter tint of
+// the same hue for the "weaker" half of a split, and neutral gray for no orbit.
+const VERDICT_COLOR = {
+  same5: "#3987e5", sameErr: "#8fb9ef", alias: "#199e70", ambiguous: "#c98500",
+  differentGood: "#9085e9", unsupported: "#c4bdf4", miss: "#d95926", none: "#6e7681",
+};
+
 function renderSummary() {
-  const rows = index.rows.map((r) => Object.fromEntries(index.columns.map((c, i) => [c, r[i]])));
-  const order = ["agree", "alias", "ambiguous", "different", "search-miss", "no-orbit"];
-  const bar = (label, sel) => {
-    const n = sel.length;
-    const parts = order.map((k) => [k, sel.filter((r) => r.klass === k).length]).filter(([, c]) => c > 0);
-    return `<div class="row"><div>${label} <span class="sub">n = ${n.toLocaleString()}</span></div><div class="bar">${parts
-      .map(([k, c]) => `<span title="${CLASS_LABEL[k]}: ${c}" style="width:${(100 * c) / n}%;background:${CLASS_COLOR[k]}">${(100 * c) / n > 6 ? `${CLASS_LABEL[k]} ${((100 * c) / n).toFixed(0)}%` : ""}</span>`)
-      .join("")}</div></div>`;
-  };
-  const withP = rows.filter((r) => r.klass !== "trend");
-  let html = bar("Closed orbits (P &lt; 0.8 × baseline)", withP.filter((r) => r.closed)) + bar("Open orbits", withP.filter((r) => !r.closed));
-  if (window.calibration) {
-    const c = window.calibration;
-    const fake = (fr, n) => Object.entries(fr).flatMap(([k, f]) => Array(Math.round(f * n)).fill({ klass: k }));
-    html += bar("Expected if ESA's closed orbits were all exact (injection)", fake(c.closedSelected, 1000));
-  }
-  html += `<div class="legend">${order.map((k) => `<span><i style="background:${CLASS_COLOR[k]}"></i>${CLASS_LABEL[k]}</span>`).join("")}</div>`;
+  const c = window.calibration;
+  if (!c) { $("bars").textContent = "calibration.json missing"; return; }
+  const labels = Object.fromEntries(c.verdicts);
+  const bar = (label, fr, n) => `<div class="row"><div>${label} <span class="sub">n = ${n.toLocaleString()}</span></div><div class="bar">${c.verdicts
+    .filter(([k]) => fr[k] > 0)
+    .map(([k]) => `<span title="${labels[k]}: ${(100 * fr[k]).toFixed(1)}%" style="width:${100 * fr[k]}%;background:${VERDICT_COLOR[k]}">${fr[k] > 0.08 ? `${(100 * fr[k]).toFixed(0)}%` : ""}</span>`)
+    .join("")}</div></div>`;
+  let html = "<h3>Closed orbits (every ESA period shorter than 0.8 of the baseline)</h3>";
+  html += bar("Gaia DR4 candidates, refit by wobble", c.closed.observed, c.closed.n);
+  html += bar("ESA's own orbits injected into matched stars", c.closed.expectedAll, c.closed.nAll);
+  html += bar("…only injections wobble sees at a0/σ &gt; 5", c.closed.expectedSelected, c.closed.nSelected);
+  html += "<h3>Open orbits</h3>";
+  html += bar("Gaia DR4 candidates, refit by wobble", c.open.observed, c.open.n);
+  html += bar("ESA's own orbits injected into matched stars", c.open.expectedAll, c.open.nAll);
+  html += `<div class="legend">${c.verdicts.map(([k, l]) => `<span><i style="background:${VERDICT_COLOR[k]}"></i>${l}</span>`).join("")}</div>`;
   $("bars").innerHTML = html;
-  $("summary-note").textContent = `${rows.length.toLocaleString()} stars refit. "Closed" means every ESA period is shorter than 0.8 of Gaia's ~2,000-day baseline; open orbits mostly measure curvature, not a full period.`;
+  $("summary-note").textContent = `${index.rows.length.toLocaleString()} stars refit. The two injection rows bracket what correct orbits would give: all injections, and only those strong enough for wobble to see (a proxy for ESA's significance cut that favours detection). Open orbits cover less than one period, so "period" there mostly measures curvature.`;
 }
 
 function renderList() {

@@ -80,7 +80,7 @@ if (isMainThread) {
   console.log(`${plan.length} injections into ${controls.length} control stars, ${jobs} workers`);
   type Msg = { kind: "inj"; row: string; klass: string; closed: boolean; esaSig: number; sel: boolean } | { kind: "null"; row: string };
   const tasks: (["inj", Inj] | ["null", string])[] = [...controls.map((c) => ["null", c] as ["null", string]), ...plan.map((p) => ["inj", p] as ["inj", Inj])];
-  const injRows: string[] = ["control,cand,type,P,ecc,a0,esa_sig,ours_P,ours_Perr,dBIC,forced_dBIC,forced_sig,klass,alias,closed,selected"];
+  const injRows: string[] = ["control,cand,type,P,ecc,a0,esa_sig,ours_P,ours_Perr,ours_e,baseline,dBIC,forced_dBIC,forced_sig,klass,alias,closed,selected"];
   const nullRows: string[] = ["control,n_transits,dBIC,best_P,best_a0,jitter"];
   const results: Msg[] = [];
   let next = 0;
@@ -128,7 +128,7 @@ if (isMainThread) {
     parentPort!.postMessage({
       kind,
       row: [o.control, o.cand, o.type, o.P.toFixed(3), o.ecc.toFixed(3), o.a0.toFixed(4), o.esaSig.toFixed(2), r.search.best.period.toFixed(3),
-        r.search.best.periodError.toPrecision(4), r.search.dBIC.toFixed(2), r.forcedDBIC[0].toFixed(2), sig.toFixed(2), r.klass.klass,
+        r.search.best.periodError.toPrecision(4), r.search.best.ecc.toFixed(3), r.baseline.toFixed(1), r.search.dBIC.toFixed(2), r.forcedDBIC[0].toFixed(2), sig.toFixed(2), r.klass.klass,
         r.klass.alias ?? "", r.closed, sel].join(","),
     });
   });
