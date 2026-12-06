@@ -1,7 +1,7 @@
 // wobble: fit any Gaia DR4 star from its epoch astrometry and compare with ESA.
 //   node wobble.ts <source_id> [--file epoch.csv[.gz]]
-// Downloads the epoch astrometry and ESA's orbit solutions from the Gaia Archive
-// (no account needed) unless the data are already in data/raw/.
+// Downloads the epoch astrometry from the Gaia Archive (no account needed) unless the file is
+// already in data/raw/ or examples/; ESA's solutions come from the committed tables in data/.
 import { readFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { parseEpochCsv } from "./src/epoch.ts";
@@ -17,7 +17,10 @@ if (!id) {
   console.error("usage: node wobble.ts <gaia_dr4_source_id> [--file epoch.csv[.gz]]");
   process.exit(2);
 }
-const fileArg = args.includes("--file") ? args[args.indexOf("--file") + 1] : `data/raw/${id}.csv.gz`;
+// Local copies first: data/raw/ (after a catalogue fetch) or examples/ (three stars shipped with the repo).
+const fileArg = args.includes("--file")
+  ? args[args.indexOf("--file") + 1]
+  : [`data/raw/${id}.csv.gz`, `examples/${id}.csv.gz`].find((p) => existsSync(p)) ?? "";
 const readMaybeGz = (p: string) => (p.endsWith(".gz") ? gunzipSync(readFileSync(p)).toString() : readFileSync(p, "utf8"));
 const csv = existsSync(fileArg) ? readMaybeGz(fileArg) : await epochAstrometry(id);
 

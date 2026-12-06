@@ -43,9 +43,13 @@ export function analyseStar(ccd        , esa            )             {
   if (!degrees.length) degrees.push(0);
   const primary = degrees.includes(0) ? 0 : Math.min(...degrees);
   const searches = new Map                      ();
-  for (const d of degrees) searches.set(d, searchOrbit({ ...np0, trend: d }));
+  // With acceleration/jerk terms in the model, an orbit longer than the baseline is degenerate with the
+  // polynomial (it fits the same curvature with an arbitrary semi-major axis), so that family searches
+  // periods only up to the baseline.
+  const span = baselineDays(np0);
+  for (const d of degrees) searches.set(d, searchOrbit({ ...np0, trend: d }, d > 0 ? { maxPeriod: span } : {}));
   const search = searches.get(primary) ;
-  const baseline = baselineDays(np0);
+  const baseline = span;
   const forced = esa.map((s) => {
     if (!(Number.isFinite(s.period) && s.period > 0)) return null                       ;
     const d = trendOf(s.solutionType);
