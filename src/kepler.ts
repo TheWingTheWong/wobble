@@ -50,11 +50,19 @@ export function campbell(A: number, B: number, F: number, G: number) {
   if (node < 0) { node += Math.PI; omega += Math.PI; }
   if (node >= Math.PI) { node -= Math.PI; omega -= Math.PI; }
   omega = ((omega % TWO_PI) + TWO_PI) % TWO_PI;
-  const d1 = Math.abs((A + G) * Math.cos(wMinusO));
-  const d2 = Math.abs((F - B) * Math.sin(wMinusO));
-  const cosi = d1 >= d2
-    ? ((A - G) * Math.cos(wPlusO)) / ((A + G) * Math.cos(wMinusO))
-    : ((-B - F) * Math.sin(wPlusO)) / ((B - F) * Math.sin(wMinusO));
+  // A G - B F = a^2 cos i (direct from the definitions below).
+  const cosi = v / (a * a);
   const inc = Math.acos(Math.max(-1, Math.min(1, cosi)));
   return { a, inc, omega, node };
+}
+
+/** Campbell elements (a, i, omega, Omega; radians) to Thiele-Innes constants (A, B, F, G). */
+export function thieleInnes(a: number, inc: number, omega: number, node: number): [number, number, number, number] {
+  const cw = Math.cos(omega), sw = Math.sin(omega), cO = Math.cos(node), sO = Math.sin(node), ci = Math.cos(inc);
+  return [
+    a * (cw * cO - sw * sO * ci),
+    a * (cw * sO + sw * cO * ci),
+    a * (-sw * cO - cw * sO * ci),
+    a * (-sw * sO + cw * cO * ci),
+  ];
 }

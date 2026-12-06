@@ -136,7 +136,7 @@ export interface PeriodogramResult {
 export function periodogram(e: Epochs, opts: { minPeriod?: number; maxPeriod?: number; oversample?: number; jitter?: number } = {}): PeriodogramResult {
   const tDays = Array.from(e.t, (x) => x * DAYS_PER_YEAR);
   const span = Math.max(...tDays) - Math.min(...tDays);
-  const minP = opts.minPeriod ?? 10;
+  const minP = opts.minPeriod ?? 5;
   const maxP = opts.maxPeriod ?? 3 * span;
   const over = opts.oversample ?? 10;
   const df = 1 / (over * span);
@@ -199,6 +199,8 @@ export function topPeaks(power: Float64Array, count: number, minSep = 3): number
 export interface OrbitFit extends LinearFit {
   kind: "orbit";
   period: number;
+  /** 1-sigma period uncertainty from the curvature of -2 ln L over (ln P, e, M0), linear params profiled */
+  periodError: number;
   ecc: number;
   tp: number;
   /** Campbell elements derived from the Thiele-Innes constants (mas, radians) */
@@ -212,7 +214,49 @@ function orbitAt(e: Epochs, P: number, ecc: number, tp: number, jitter: number |
   const f = solveWithJitter(e, 10, orbitFill(e, P, ecc, tp), wantCov, jitter);
   const [A, B, F, G] = [f.x[6], f.x[7], f.x[8], f.x[9]];
   const c = campbell(A, B, F, G);
-  return { ...f, kind: "orbit", period: P, ecc, tp, a0: c.a, inc: c.inc, omega: c.omega, node: c.node };
+  return { ...f, kind: "orbit", period: P, periodError: NaN, ecc, tp, a0: c.a, inc: c.inc, omega: c.omega, node: c.node };
+}
+
+/**
+ * Period uncertainty from a finite-difference Hessian of -2 ln L in
+ * (ln P, e, M0), where M0 is the mean anomaly at the reference epoch so that
+ * changing P does not slide the phase across the data. Marginal over e and M0.
+ */
+export function periodUncertainty(e: Epochs, fit: OrbitFit): number {
+  const m0 = (-2 * Math.PI * fit.tp) / fit.period;
+  const x0 = [Math.log(fit.period), Math.min(fit.ecc, 0.95), m0];
+  const f = (x: number[]) => {
+    const P = Math.exp(x[0]);
+    const ecc = Math.max(0, Math.min(0.97, x[1]));
+    return orbitAt(e, P, ecc, (-x[2] * P) / (2 * Math.PI), fit.jitter, false).m2logl;
+  };
+  const h = [2e-3, 0.01, 0.01];
+  if (x0[1] < h[1]) x0[1] = h[1];
+  const f0 = f(x0);
+  const H = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < 3; i++) {
+    for (let j = i; j < 3; j++) {
+      const at = (si: number, sj: number) => {
+        const x = [...x0];
+        x[i] += si * h[i];
+        x[j] += sj * h[j];
+        return f(x);
+      };
+      let v: number;
+      if (i === j) v = (at(1, 0) - 2 * f0 + at(-1, 0)) / (h[i] * h[i]);
+      else v = (at(1, 1) - at(1, -1) - at(-1, 1) + at(-1, -1)) / (4 * h[i] * h[j]);
+      H[i][j] = H[j][i] = v / 2; // Fisher matrix = Hessian of -ln L = Hessian(-2 ln L) / 2
+    }
+  }
+  // Invert the 3x3 Fisher matrix; the [0][0] element is var(ln P).
+  const [a, b, c] = H[0], [, d, e2] = H[1], [, , g] = H[2];
+  const det = a * (d * g - e2 * e2) - b * (b * g - e2 * c) + c * (b * e2 - d * c);
+  const varLnP = (d * g - e2 * e2) / det;
+  if (!(det > 0) || !(varLnP > 0)) {
+    // Fall back to the conditional error if the full matrix is not positive definite.
+    return a > 0 ? fit.period / Math.sqrt(a) : Infinity;
+  }
+  return fit.period * Math.sqrt(varLnP);
 }
 
 /** Nelder-Mead minimiser for small dimension. */
@@ -254,7 +298,8 @@ export function nelderMead(f: (x: number[]) => number, x0: number[], step: numbe
  * that period, then Nelder-Mead over (ln P, e, tp) with the linear parameters
  * profiled out. Jitter is held fixed during the search and refitted at the end.
  */
-export function refineOrbit(e: Epochs, P0: number, jitter: number, opts: { eccGrid?: number[]; phases?: number } = {}): OrbitFit {
+export function refineOrbit(e: Epochs, P0: number, jitter: number, opts: { eccGrid?: number[]; phases?: number; minPeriod?: number; maxPeriod?: number } = {}): OrbitFit {
+  const lnMin = Math.log(opts.minPeriod ?? 1), lnMax = Math.log(opts.maxPeriod ?? 1e6);
   const eccGrid = opts.eccGrid ?? [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
   const phases = opts.phases ?? 12;
   let best = { P: P0, ecc: 0, tp: 0, v: Infinity };
@@ -268,15 +313,41 @@ export function refineOrbit(e: Epochs, P0: number, jitter: number, opts: { eccGr
   // Parametrise eccentricity through x = atanh(2e - 1) style squashing to keep 0 <= e < 0.97.
   const toEcc = (u: number) => 0.97 / (1 + Math.exp(-u));
   const fromEcc = (ecc: number) => Math.log(Math.max(ecc, 1e-3) / (0.97 - Math.max(ecc, 1e-3)));
-  const obj = (x: number[]) => orbitAt(e, Math.exp(x[0]), toEcc(x[1]), x[2] * Math.exp(x[0]), jitter, false).chi2;
+  const obj = (x: number[]) => {
+    // Keep the period inside the search range: clamp and add a steep penalty outside it.
+    const lp = Math.min(lnMax, Math.max(lnMin, x[0]));
+    const pen = 1e6 * (x[0] - lp) ** 2;
+    return orbitAt(e, Math.exp(lp), toEcc(x[1]), x[2] * Math.exp(lp), jitter, false).chi2 + pen;
+  };
   const x0 = [Math.log(best.P), fromEcc(best.ecc), best.tp / best.P];
   const r = nelderMead(obj, x0, [0.02, 0.5, 0.08], 400);
   const r2 = nelderMead(obj, r.x, [0.005, 0.2, 0.02], 300);
-  const P = Math.exp(r2.x[0]);
+  const P = Math.exp(Math.min(lnMax, Math.max(lnMin, r2.x[0])));
   const ecc = toEcc(r2.x[1]);
   let tp = r2.x[2] * P;
   tp = ((tp % P) + P) % P;
-  return orbitAt(e, P, ecc, tp, undefined, true);
+  const fit = orbitAt(e, P, ecc, tp, undefined, true);
+  fit.periodError = periodUncertainty(e, fit);
+  return fit;
+}
+
+/** Best orbit with the period held fixed (used for the forced fit at ESA's period). */
+export function fitFixedPeriod(e: Epochs, P: number, jitter: number): OrbitFit {
+  const eccGrid = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+  const phases = 12;
+  let best = { ecc: 0, tp: 0, v: Infinity };
+  for (const ecc of eccGrid)
+    for (let k = 0; k < (ecc === 0 ? 1 : phases); k++) {
+      const tp = (k / phases) * P;
+      const v = orbitAt(e, P, ecc, tp, jitter, false).chi2;
+      if (v < best.v) best = { ecc, tp, v };
+    }
+  const toEcc = (u: number) => 0.97 / (1 + Math.exp(-u));
+  const fromEcc = (ecc: number) => Math.log(Math.max(ecc, 1e-3) / (0.97 - Math.max(ecc, 1e-3)));
+  const obj = (x: number[]) => orbitAt(e, P, toEcc(x[0]), x[1] * P, jitter, false).chi2;
+  const r = nelderMead(obj, [fromEcc(best.ecc), best.tp / P], [0.5, 0.08], 300);
+  const tp = (((r.x[1] * P) % P) + P) % P;
+  return orbitAt(e, P, toEcc(r.x[0]), tp, undefined, false);
 }
 
 export interface SearchResult {
@@ -291,17 +362,29 @@ export interface SearchResult {
 /** Full blind search: single-star fit, circular periodogram, Keplerian refinement of the top peaks. */
 export function searchOrbit(e: Epochs, opts: { peaks?: number; minPeriod?: number; maxPeriod?: number; extraPeriods?: number[] } = {}): SearchResult {
   const single = fitSingle(e);
-  const pgram = periodogram(e, { jitter: single.jitter, minPeriod: opts.minPeriod, maxPeriod: opts.maxPeriod });
+  const minPeriod = opts.minPeriod ?? 5;
+  const maxPeriod = opts.maxPeriod ?? 3 * baselineDays(e);
+  const pgram = periodogram(e, { jitter: single.jitter, minPeriod, maxPeriod });
   const peaks = topPeaks(pgram.power, opts.peaks ?? 4).map((i) => pgram.periods[i]);
   const trial = [...peaks, ...(opts.extraPeriods ?? [])];
-  const candidates = trial.map((P) => refineOrbit(e, P, single.jitter));
+  const candidates = trial.map((P) => refineOrbit(e, P, single.jitter, { minPeriod, maxPeriod }));
   candidates.sort((a, b) => a.m2logl - b.m2logl);
   const best = candidates[0];
   const n = e.t.length;
   // single: 6 linear + jitter; orbit: 10 linear + P, e, tp + jitter.
-  const bicSingle = single.m2logl + 7 * Math.log(n);
-  const bicOrbit = best.m2logl + 14 * Math.log(n);
-  return { single, pgram, candidates, best, dBIC: bicSingle - bicOrbit };
+  return { single, pgram, candidates, best, dBIC: deltaBIC(single, best, n) };
+}
+
+/** BIC(single) - BIC(orbit). Single: 6 linear + jitter; orbit: 10 linear + P, e, tp + jitter. */
+export function deltaBIC(single: LinearFit, orbit: LinearFit, n: number): number {
+  return single.m2logl + 7 * Math.log(n) - (orbit.m2logl + 14 * Math.log(n));
+}
+
+/** Observation baseline in days. */
+export function baselineDays(e: Epochs): number {
+  let lo = Infinity, hi = -Infinity;
+  for (const t of e.t) { if (t < lo) lo = t; if (t > hi) hi = t; }
+  return (hi - lo) * DAYS_PER_YEAR;
 }
 
 /** Model abscissa of the orbit part only, for plotting. */

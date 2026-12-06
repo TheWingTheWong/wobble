@@ -1,7 +1,7 @@
 // Download the catalogue tables wobble compares against.
-//   node scripts/fetch-tables.ts [orbits|astrometry|candidates]
+//   node scripts/fetch-tables.ts [orbits|astrometry|candidates|controls]
 // Writes data/candidates.csv, data/esa_orbits.csv and data/esa_astrometry.csv.
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { adql } from "./archive.ts";
 
 const ORBIT_COLS = [
@@ -32,9 +32,21 @@ const tables: [string, string][] = [
   ],
 ];
 
+// Control stars (written by fetch-controls.ts) are fetched in batches with an IN list.
+if (existsSync("data/control_ids.txt") && (!process.argv[2] || process.argv[2] === "controls")) {
+  const ids = readFileSync("data/control_ids.txt", "utf8").split(/\s+/).filter(Boolean);
+  let body = "";
+  for (let k = 0; k < ids.length; k += 200) {
+    const csv = await adql(`SELECT ${ASTRO_COLS.join(", ")} FROM gaiadr4.gaia_source WHERE source_id IN (${ids.slice(k, k + 200).join(",")})`);
+    body += k === 0 ? csv.trimEnd() : "\n" + csv.trimEnd().split("\n").slice(1).join("\n");
+  }
+  writeFileSync("data/control_astrometry.csv", body + "\n");
+  console.log(`data/control_astrometry.csv: ${body.split("\n").length - 1} rows`);
+}
+
 const only = process.argv[2]; // optional substring filter, e.g. "orbits"
 for (const [path, query] of tables) {
-  if (only && !path.includes(only)) continue;
+  if (only && (only === "controls" || !path.includes(only))) continue;
   const csv = await adql(query);
   writeFileSync(path, csv);
   console.log(`${path}: ${csv.trimEnd().split("\n").length - 1} rows`);
