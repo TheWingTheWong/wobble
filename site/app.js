@@ -52,7 +52,7 @@ async function showStar(id) {
   star.ep = epochsOf(s);
   model = modelFromBest(s);
   $("star-title").textContent = s.name ? `${s.name}` : s.cand || `Gaia DR4 ${s.id}`;
-  $("star-sub").innerHTML = `Gaia DR4 ${s.id}${s.cand ? " · " + s.cand : ""} · G = ${s.g ?? "?"} · ${s.nTransits} transits (${s.nCcd} CCD measurements) · ESA origin: ${s.origin || "?"}`;
+  $("star-sub").innerHTML = `<a href="https://gea.esac.esa.int/archive/" title="look it up in the Gaia Archive">Gaia DR4 ${s.id}</a>${s.cand ? " · " + s.cand : ""} · G = ${s.g ?? "?"} · ${s.nTransits} transits (${s.nCcd} CCD measurements) · ESA origin: ${s.origin || "?"}`;
   const badge = $("star-class");
   badge.className = `badge k-${s.klass}`;
   badge.textContent = CLASS_LABEL[s.klass] + (s.alias ? ` (${s.alias})` : "") + (s.closed ? "" : " · open orbit");
@@ -351,6 +351,11 @@ async function init() {
   $("list").onclick = (ev) => {
     const tr = ev.target.closest("tr[data-id]");
     if (tr) { location.hash = tr.dataset.id; window.scrollTo({ top: 0, behavior: "smooth" }); }
+  };
+  $("random").onclick = () => {
+    const r = index.rows[Math.floor(Math.random() * index.rows.length)];
+    location.hash = r[0];
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   renderSummary();
   renderList();
