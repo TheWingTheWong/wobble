@@ -8,7 +8,7 @@ import { fitSingle } from "../src/fit.ts";
 import { parseCsv } from "../scripts/archive.ts";
 
 const astro = parseCsv(readFileSync("data/control_astrometry.csv", "utf8"));
-const rows: string[] = ["source_id,g,n_obs,d_plx_sigma,d_pmra_sigma,d_pmdec_sigma,d_plx_mas,jitter"];
+const rows: string[] = ["source_id,g,n_obs,d_plx_sigma,d_pmra_sigma,d_pmdec_sigma,d_plx_mas,jitter,plx,pmra,pmdec"];
 const stats: { g: number; d: number[] }[] = [];
 for (const s of astro) {
   const path = `data/raw/${s.source_id}.csv.gz`;
@@ -22,7 +22,7 @@ for (const s of astro) {
     (f.x[4] - +s.pmdec) / +s.pmdec_error,
   ];
   stats.push({ g: +s.phot_g_mean_mag, d });
-  rows.push([s.source_id, (+s.phot_g_mean_mag).toFixed(2), e.t.length, ...d.map((x) => x.toFixed(4)), (f.x[2] - +s.parallax).toFixed(5), f.jitter.toFixed(4)].join(","));
+  rows.push([s.source_id, (+s.phot_g_mean_mag).toFixed(2), e.t.length, ...d.map((x) => x.toFixed(4)), (f.x[2] - +s.parallax).toFixed(5), f.jitter.toFixed(4), f.x[2].toFixed(6), f.x[3].toFixed(6), f.x[4].toFixed(6)].join(","));
 }
 mkdirSync("results", { recursive: true });
 writeFileSync("results/single.csv", rows.join("\n") + "\n");
