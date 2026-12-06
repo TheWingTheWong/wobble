@@ -16,7 +16,11 @@ export function loadEsaOrbits(): Map<string, EsaOrbit[]> {
   const map = new Map<string, EsaOrbit[]>();
   for (const o of parseCsv(readFileSync("data/esa_orbits.csv", "utf8"))) {
     const list = map.get(o.source_id) ?? [];
-    list.push({ solutionType: o.solution_type, period: o.period ? +o.period : NaN, periodError: o.period_error ? +o.period_error : NaN });
+    const num = (v: string) => (v === "" ? NaN : +v);
+    list.push({
+      solutionType: o.solution_type, period: num(o.period), periodError: num(o.period_error),
+      ecc: num(o.eccentricity), a0: num(o.semi_major_axis), significance: num(o.significance),
+    });
     map.set(o.source_id, list);
   }
   return map;
@@ -53,7 +57,7 @@ export function summarise(r: StarResult, esa: EsaOrbit[]) {
     },
     peaks: r.search.candidates.map((c) => ({ P: +c.period.toPrecision(7), e: +c.ecc.toFixed(3), m2logl: +c.m2logl.toFixed(3) })),
     esa: esa.map((s, i) => ({
-      type: s.solutionType, P: s.period, Perr: s.periodError,
+      type: s.solutionType, P: s.period, Perr: s.periodError, e: s.ecc ?? NaN, a0: s.a0 ?? NaN, sig: s.significance ?? NaN,
       forced: r.forced[i] ? {
         m2logl: +r.forced[i].m2logl.toFixed(3), dBIC: +r.forcedDBIC[i].toFixed(2), e: +r.forced[i].ecc.toFixed(4),
         tp: +r.forced[i].tp.toFixed(3), a0: +r.forced[i].a0.toPrecision(5), sig: +a0Significance(r.forced[i]).toFixed(2),

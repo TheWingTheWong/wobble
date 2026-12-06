@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wobble: Gaia DR4's planet candidates, refit from the measurements</title>
+<meta name="description" content="Every Gaia DR4 astrometric exoplanet candidate refit from the epoch astrometry with independent code, and the star's measured wobble drawn from Gaia's own 1-D measurements.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>wobble</h1>
+  <p class="lede">Gaia DR4 published <b>8,218</b> stars whose motion on the sky betrays an unseen companion. wobble refits every one
+  from Gaia's own along-scan measurements with independent code and checks ESA's orbit.
+  <a href="https://github.com/TheWingTheWong/wobble">Code and method</a>.</p>
+</header>
+
+<main>
+<section id="star">
+  <div class="star-head">
+    <div>
+      <h2 id="star-title">Loading…</h2>
+      <div id="star-sub" class="sub"></div>
+    </div>
+    <span id="star-class" class="badge"></span>
+  </div>
+  <div class="grid">
+    <figure class="sky">
+      <canvas id="sky" width="640" height="560" aria-label="Star path on the sky"></canvas>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="What to show">
+          <button data-mode="full">Path on the sky</button>
+          <button data-mode="loop">Proper motion removed</button>
+          <button data-mode="orbit" class="on">Orbit only</button>
+        </div>
+        <button id="play" title="Pause or play">Pause</button>
+        <span id="clock" class="mono"></span>
+      </div>
+      <figcaption>Each line is one Gaia transit. Gaia measures position only along its scan direction, so a measurement says
+      "the star is somewhere on this line". The curve is the fitted model; the dot moves through Gaia's 66 months.</figcaption>
+    </figure>
+    <div class="side">
+      <figure>
+        <canvas id="fold" width="460" height="230" aria-label="Phase-folded along-scan residuals"></canvas>
+        <figcaption>Along-scan position after removing position, proper motion and parallax, folded on the orbit. Open
+        circles: the orbit model at each measurement.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="pgram" width="460" height="170" aria-label="Periodogram"></canvas>
+        <figcaption>Blind period search (χ² improvement of a circular orbit). <span class="esa">▼ ESA</span> <span class="ours">▲ wobble</span></figcaption>
+      </figure>
+      <table id="compare"></table>
+      <div class="live">
+        <label>Try a period <input id="period" type="number" min="5" max="20000" step="any"> d</label>
+        <button id="fitp">Fit</button>
+        <button id="blind">Blind search</button>
+        <div id="live-out" class="mono"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="summary">
+  <h2>Does independent code find ESA's orbit?</h2>
+  <div id="bars"></div>
+  <p id="summary-note" class="sub"></p>
+</section>
+
+<section id="catalogue">
+  <h2>All candidates</h2>
+  <div class="filters">
+    <input id="q" type="search" placeholder="source_id, Gaia-ASOI id or name">
+    <select id="fclass"><option value="">every class</option></select>
+    <select id="fclosed"><option value="">closed and open</option><option value="1">closed orbits</option><option value="0">open orbits</option></select>
+    <span id="count" class="sub"></span>
+  </div>
+  <table id="list"><thead></thead><tbody></tbody></table>
+</section>
+</main>
+
+<footer>
+  Data: ESA/Gaia/DPAC, Gaia Data Release 4 (CC BY-SA 3.0 IGO). Fits: wobble, MIT licence. Not affiliated with ESA.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -144,3 +144,14 @@ test("a pure single star does not produce a significant orbit", () => {
   const e = inject(np, { P: 100, ecc: 0, tp: 0, ti: [0, 0, 0, 0] }, 1, 11);
   assert.ok(searchOrbit(e).dBIC < 10);
 });
+
+test("analytic parallax factors reproduce the along-scan factors Gaia ships", async () => {
+  const { parallaxFactors } = await import("../src/sky.ts");
+  const e = fixture();
+  let worst = 0;
+  for (let i = 0; i < e.t.length; i++) {
+    const [fa, fd] = parallaxFactors(e.t[i], e.ra0, e.dec0);
+    worst = Math.max(worst, Math.abs(fa * e.sin[i] + fd * e.cos[i] - e.fal[i]));
+  }
+  assert.ok(worst < 0.02, `worst along-scan parallax factor error ${worst}`);
+});

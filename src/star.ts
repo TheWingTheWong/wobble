@@ -9,6 +9,10 @@ export interface EsaOrbit {
   solutionType: string;
   period: number;
   periodError: number;
+  /** ESA's published eccentricity, semi-major axis (mas) and significance, where given */
+  ecc?: number;
+  a0?: number;
+  significance?: number;
 }
 
 export interface StarResult {

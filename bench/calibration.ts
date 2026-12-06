@@ -38,3 +38,11 @@ for (const t of [10, 25, 50, 100]) {
   rows.push(`${t},${f.toFixed(4)},${nul.length}`);
 }
 writeFileSync("results/false_alarm.csv", rows.join("\n") + "\n");
+
+const fractions = (sel: Record<string, string>[]) => Object.fromEntries(CLASS_ORDER.slice(0, 6).map((k) => [k, +frac(sel, k).toFixed(4)]));
+const selected = closedInj.filter((r) => r.selected === "true");
+writeFileSync("results/calibration.json", JSON.stringify({
+  closedSelected: fractions(selected), closedSelectedN: selected.length,
+  closedAll: fractions(closedInj), closedAllN: closedInj.length,
+  observedClosed: fractions(closedReal), observedClosedN: closedReal.length,
+}, null, 1) + "\n");

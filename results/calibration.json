@@ -1,0 +1,29 @@
+{
+ "closedSelected": {
+  "agree": 0.92,
+  "alias": 0,
+  "search-miss": 0,
+  "ambiguous": 0.01,
+  "different": 0.02,
+  "no-orbit": 0.05
+ },
+ "closedSelectedN": 100,
+ "closedAll": {
+  "agree": 0.8319,
+  "alias": 0.0088,
+  "search-miss": 0,
+  "ambiguous": 0.0354,
+  "different": 0.0177,
+  "no-orbit": 0.1062
+ },
+ "closedAllN": 113,
+ "observedClosed": {
+  "agree": 0.8996,
+  "alias": 0,
+  "search-miss": 0,
+  "ambiguous": 0.0241,
+  "different": 0.0201,
+  "no-orbit": 0.0562
+ },
+ "observedClosedN": 249
+}
