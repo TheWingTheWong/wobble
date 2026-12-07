@@ -35,16 +35,16 @@
  ],
  "closed": {
   "observed": {
-   "same5": 0.7903,
-   "sameErr": 0.109,
-   "alias": 0.0048,
-   "ambiguous": 0.0213,
-   "differentGood": 0.0019,
-   "unsupported": 0.0081,
-   "miss": 0.0003,
-   "none": 0.0642
+   "same5": 0.789,
+   "sameErr": 0.1095,
+   "alias": 0.0043,
+   "ambiguous": 0.0217,
+   "differentGood": 0.0016,
+   "unsupported": 0.008,
+   "miss": 0.0005,
+   "none": 0.0653
   },
-  "n": 3100,
+  "n": 3735,
   "expectedAll": {
    "same5": 0.766,
    "sameErr": 0.1189,
@@ -70,16 +70,16 @@
  },
  "open": {
   "observed": {
-   "same5": 0.2889,
-   "sameErr": 0.6048,
-   "alias": 0.0516,
-   "ambiguous": 0.0366,
-   "differentGood": 0,
-   "unsupported": 0.0085,
-   "miss": 0.0058,
-   "none": 0.0038
+   "same5": 0.2814,
+   "sameErr": 0.6057,
+   "alias": 0.0566,
+   "ambiguous": 0.0361,
+   "differentGood": 0.0003,
+   "unsupported": 0.0082,
+   "miss": 0.0068,
+   "none": 0.0048
   },
-  "n": 2925,
+  "n": 3518,
   "expectedAll": {
    "same5": 0.336,
    "sameErr": 0.5273,
@@ -105,16 +105,16 @@
  },
  "closed_Orbital": {
   "observed": {
-   "same5": 0.8415,
-   "sameErr": 0.1013,
-   "alias": 0.0017,
-   "ambiguous": 0.0153,
-   "differentGood": 0.0008,
-   "unsupported": 0.0047,
-   "miss": 0,
-   "none": 0.0348
+   "same5": 0.8397,
+   "sameErr": 0.1019,
+   "alias": 0.0018,
+   "ambiguous": 0.0141,
+   "differentGood": 0.0007,
+   "unsupported": 0.0042,
+   "miss": 0.0004,
+   "none": 0.0373
   },
-  "n": 2359,
+  "n": 2845,
   "expectedAll": {
    "same5": 0.7817,
    "sameErr": 0.1165,
@@ -140,16 +140,16 @@
  },
  "closed_OrbitalAlternative": {
   "observed": {
-   "same5": 0.6667,
-   "sameErr": 0.0875,
-   "alias": 0.0056,
-   "ambiguous": 0.0428,
+   "same5": 0.6564,
+   "sameErr": 0.0951,
+   "alias": 0.0046,
+   "ambiguous": 0.0475,
    "differentGood": 0,
-   "unsupported": 0.013,
+   "unsupported": 0.0153,
    "miss": 0,
-   "none": 0.1844
+   "none": 0.181
   },
-  "n": 537,
+  "n": 652,
   "expectedAll": {
    "same5": 0.6751,
    "sameErr": 0.1259,

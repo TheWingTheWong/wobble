@@ -7,11 +7,11 @@ planet or brown dwarf, and for the first time publishes the individual measureme
 wobble refits those stars from the measurements with independent code and a blind period search,
 then asks how often it gets ESA's orbit back.
 
-**On 3,100 stars with a full orbit inside the data, wobble's blind search lands within 5% of ESA's
-period for 79.0%. ESA's own orbits, injected into the real measurements of matched single stars,
+**On 3,735 stars with a full orbit inside the data, wobble's blind search lands within 5% of ESA's
+period for 78.9%. ESA's own orbits, injected into the real measurements of matched single stars,
 come back at 76.6% to 82.4%. So the catalogue behaves like a list of real orbits: only 6 stars show a
-well-constrained different period. The exception is the 537 stars ESA could only fit with an
-"OrbitalAlternative" solution: 18.4% of them show no significant orbit at all, against 3.9% to 13.9%
+well-constrained different period. The exception is the 652 stars ESA could only fit with an
+"OrbitalAlternative" solution: 18.1% of them show no significant orbit at all, against 3.9% to 13.9%
 for correct orbits.**
 
 ![Gaia-ASOI-01490 as Gaia measured it: the full path, then with proper motion removed, then the orbit alone](assets/wobble.gif)
@@ -26,9 +26,9 @@ the browser) · [results/fits.csv](results/fits.csv) · `node wobble.ts <DR4 sou
 
 ## Results
 
-Coverage: 6,590 of the 8,218 stars (80.2%). The Gaia Archive stopped answering (HTTP 503 on every
-endpoint) on the evening of 6 December with 1,628 stars left to download; the missing stars are spread
-evenly over the sky. Every number below is printed by `node bench/audit.ts` and
+Coverage: 7,939 of the 8,218 stars (96.6%). The Gaia Archive was down (HTTP 503 on every endpoint)
+from the evening of 6 December to the morning of 7 December; the run was frozen once coverage passed
+95%, and the last 279 stars are not in it. Every number below is printed by `node bench/audit.ts` and
 `node bench/calibration.ts` from the committed [`results/`](results/) files, and CI re-runs both.
 
 ![Closed orbits: verdicts on the real candidates vs on ESA's orbits injected into matched stars](assets/classes.svg)
@@ -43,16 +43,16 @@ that is biased towards detection.
 
 **Closed orbits** (every ESA period shorter than 0.8 of the star's ~2,000-day baseline):
 
-| verdict | observed (3,100) | expected: all injections (2,684) | expected: a0/σ > 5 (2,451) |
+| verdict | observed (3,735) | expected: all injections (2,684) | expected: a0/σ > 5 (2,451) |
 |---|---:|---:|---:|
-| same period, within 5% | 79.0% | 76.6% | 82.4% |
+| same period, within 5% | 78.9% | 76.6% | 82.4% |
 | same period within errors, more than 5% off | 10.9% | 11.9% | 12.1% |
-| alias of ESA's period | 0.5% | 0.3% | 0.2% |
-| data can't decide | 2.1% | 2.3% | 2.0% |
+| alias of ESA's period | 0.4% | 0.3% | 0.2% |
+| data can't decide | 2.2% | 2.3% | 2.0% |
 | a different, well-constrained period | 0.2% | 0.5% | 0.3% |
 | ESA's period not supported, no good alternative | 0.8% | 1.2% | 0.7% |
-| wobble's search missed ESA's better period | 0.0% | 0.3% | 0.3% |
-| no significant orbit | 6.4% | 7.0% | 1.9% |
+| wobble's search missed ESA's better period | 0.1% | 0.3% | 0.3% |
+| no significant orbit | 6.5% | 7.0% | 1.9% |
 
 The verdicts are the pre-registered classes of [`src/classify.ts`](src/classify.ts) with two splits
 added for reading: "same period" by whether wobble is within 5% of ESA, and "different period" by
@@ -65,29 +65,29 @@ finding to check, not a pre-registered test.
 
 | best ESA solution | stars | within 5% | no significant orbit | expected within 5% | expected no orbit |
 |---|---:|---:|---:|---:|---:|
-| `Orbital` | 2,359 | 84.2% | 3.5% | 78.2% to 83.2% | 1.6% to 5.9% |
-| `OrbitalAlternative` only | 537 | 66.7% | 18.4% | 67.5% to 77.3% | 3.9% to 13.9% ± 1.7% |
+| `Orbital` | 2,845 | 84.0% | 3.7% | 78.2% to 83.2% | 1.6% to 5.9% |
+| `OrbitalAlternative` only | 652 | 65.6% | 18.1% | 67.5% to 77.3% | 3.9% to 13.9% ± 1.7% |
 
 Stars with a plain `Orbital` solution sit at or above the top of their bracket. That is the expected
 direction: a candidate passed ESA's cut partly because its own noise helped, and refitting the same
 data keeps that luck, which an injection into another star does not. Stars ESA could only fit with
 `OrbitalAlternative` (its flag for a solution it did not pick as primary) lose their orbit more often
-than even the pessimistic yardstick: 99 stars against at most about 75 expected. ESA flagged these
+than even the pessimistic yardstick: 118 stars against at most about 91 expected. ESA flagged these
 solutions as second choices; wobble's refit says roughly one in five of them is not there.
 
-**By ESA origin flag** (closed orbits; within 5% / no significant orbit): ExoProba 77.1% / 6.7%
-(1,816 stars), ExoProba+PDark 84.1% / 2.7% (414), LowmassProba 80.8% / 8.1% (689), PDark 74.4% / 9.3%
-(86), M2Upper 70.0% / 0.0% (30, where 3 stars have a different period). Full table in
+**By ESA origin flag** (closed orbits; within 5% / no significant orbit): ExoProba 76.8% / 7.0%
+(2,203 stars), ExoProba+PDark 84.5% / 2.5% (489), LowmassProba 81.0% / 8.2% (826), PDark 75.0% / 7.7%
+(104), M2Upper 75.0% / 0.0% (36, where 3 stars have a different period). Full table in
 `node bench/audit.ts`.
 
-**Open orbits** (an ESA period at or beyond 0.8 of the baseline), 2,925 stars: within 5% for 28.9%
-against 33.6% to 34.3% expected, within errors but further off 60.5% (52.7% to 54.3%), alias 5.2%
-(3.6%, almost all `2P`), can't decide 3.7% (4.3%). With less than one orbit observed, a period is mostly
+**Open orbits** (an ESA period at or beyond 0.8 of the baseline), 3,518 stars: within 5% for 28.1%
+against 33.6% to 34.3% expected, within errors but further off 60.6% (52.7% to 54.3%), alias 5.7%
+(3.6%, almost all `2P`), can't decide 3.6% (4.3%). With less than one orbit observed, a period is mostly
 a statement about the curvature of an arc, and two very different ellipses fit the same arc; wobble
 and ESA disagree on the exact period more often here than the injections predict, which suggests the
 long ESA periods are less certain than their error bars imply.
 
-**No ESA period** (acceleration-only solutions, or no astrometric orbit): 565 stars, in
+**No ESA period** (acceleration-only solutions, or no astrometric orbit): 686 stars, in
 `results/fits.csv` and the explorer, not compared. ESA's purely spectroscopic and eclipsing solutions
 (SB1, SB2) are left out of the comparison: a 3-day spectroscopic orbit makes no claim the astrometry
 can test.
