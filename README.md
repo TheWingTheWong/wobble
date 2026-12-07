@@ -9,8 +9,8 @@ then asks how often it gets ESA's orbit back.
 
 **On 3,735 stars with a full orbit inside the data, wobble's blind search lands within 5% of ESA's
 period for 78.9%. ESA's own orbits, injected into the real measurements of matched single stars,
-come back at 76.6% to 82.4%: the agreement is as good as correct orbits would give. Only 3 stars show a
-well-constrained different period. The one group that may do worse is the 652 stars ESA could only
+come back at 76.6% to 82.4%: the agreement is as good as correct orbits would give. The data prefer a
+different period for 1.0% of stars, against 1.0% to 1.7% for correct orbits. The one group that may do worse is the 652 stars ESA could only
 fit with an "OrbitalAlternative" solution: 18.1% of them show no significant orbit, against 3.9% to
 13.9% for correct orbits.**
 
@@ -30,16 +30,18 @@ the browser) · [results/fits.csv](results/fits.csv) · `node wobble.ts <DR4 sou
 
 Coverage: 7,939 of the 8,218 stars (96.6%). The Gaia Archive was down (HTTP 503 on every endpoint)
 from the evening of 6 December to the morning of 7 December; the run was frozen once coverage passed
-95%, and the last 279 stars are not in it. Every number below is printed by `node bench/audit.ts` and
+95%, and the last 279 stars are not in it. Every number in this section is printed by `node bench/audit.ts` or
 `node bench/calibration.ts` from the committed [`results/`](results/) files, and CI re-runs both.
 
 ![Closed orbits: verdicts on the real candidates vs on ESA's orbits injected into matched stars](assets/classes.svg)
 
 **The yardstick.** A correct orbit, refit by different code with a simpler noise model, still comes
 back wrong or not at all some of the time. To measure how often, wobble adds ESA's own fitted orbits to
-the real measurements of 1,000 ordinary single stars, each matched to a candidate in sky position
-(the same 0.5° pixel, so the same scan pattern) and brightness (within 0.25 mag), 4,973 injections in
-all, and runs the identical pipeline. Two versions of that expectation bracket the truth: all
+the real measurements of 1,000 ordinary single stars and runs the identical pipeline. Each control is
+matched to one candidate in sky position (the same 0.5° pixel, so the same scan pattern) and brightness
+(within 0.25 mag) and gets that candidate's orbit; it also gets four more ESA orbits drawn at random
+from candidates within 0.5 mag, for 4,973 injections in all. The ± figures are binomial and somewhat
+too small, since the five injections into one control share its noise. Two versions of that expectation bracket the truth: all
 injections, and only those wobble's own fit sees at a0/σ > 5, a stand-in for ESA's significance cut
 that is biased towards detection.
 
@@ -72,7 +74,7 @@ finding to check, not a test fixed in advance.
 | best ESA solution | stars | within 5% | no significant orbit | expected within 5% | expected no orbit |
 |---|---:|---:|---:|---:|---:|
 | `Orbital` | 2,845 | 84.0% | 3.7% | 78.2% to 83.2% | 1.6% to 5.9% |
-| `OrbitalAlternative` only | 652 | 65.6% | 18.1% | 67.5% to 77.3% | 3.9% to 13.9% ± 1.7% |
+| `OrbitalAlternative` only | 652 | 65.6% | 18.1% | 67.5% to 77.3% | 3.9% to 13.9% |
 
 Stars with a plain `Orbital` solution sit at or above the top of their bracket. That is the expected
 direction: a candidate passed ESA's cut partly because its own noise helped, and refitting the same
@@ -218,7 +220,7 @@ best orbit   P = 1409.38 ± 18.27 d  e = 0.59  a0 = 0.5792 mas (71.5σ)  i = 158
 ESA #1       OrbitalAlternative: P = 1409.60 ± 25.32 d  e = 0.59  a0 = 0.5807 mas  | our fit at that period: ΔBIC 595.1, -2lnL -0.0 vs our best
 ESA #2       Orbital: P = 1409.71 ± 27.00 d  e = 0.59  a0 = 0.5807 mas  | our fit at that period: ΔBIC 595.2, -2lnL -0.0 vs our best
 verdict      agree  (832 ms)
-$ node --test test/*.test.ts                  # 18 tests, ~5 s
+$ node --test test/*.test.ts                  # 19 tests, ~5 s
 $ node bench/audit.ts                         # the headline table, from results/fits.csv
 $ node bench/calibration.ts                   # observed vs injected verdicts
 ```
