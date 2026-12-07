@@ -8,6 +8,11 @@ import { fitSingle } from "../src/fit.ts";
 import { parseCsv } from "../scripts/archive.ts";
 
 const astro = parseCsv(readFileSync("data/control_astrometry.csv", "utf8"));
+if (!astro.some((s) => existsSync(`data/raw/${s.source_id}.csv.gz`))) {
+  console.error("no control-star epoch files in data/raw/: run `node scripts/fetch-epochs.ts data/control_ids.txt` first.");
+  console.error("The committed results/single.csv is left untouched.");
+  process.exit(1);
+}
 const rows: string[] = ["source_id,g,n_obs,d_plx_sigma,d_pmra_sigma,d_pmdec_sigma,d_plx_mas,jitter,plx,pmra,pmdec"];
 const stats: { g: number; d: number[] }[] = [];
 for (const s of astro) {

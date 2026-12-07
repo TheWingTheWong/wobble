@@ -21,6 +21,7 @@ const real = parseCsv(readFileSync("results/fits.csv", "utf8")).filter((r) => r.
 export const VERDICTS = [
   ["same5", "same period, within 5%"],
   ["sameErr", "same period within errors, more than 5% off"],
+  ["unconstrained", "same, but wobble's period unconstrained (σ > P/3)"],
   ["alias", "alias of ESA's period"],
   ["ambiguous", "data can't decide"],
   ["differentGood", "a different, well-constrained period"],
@@ -29,14 +30,30 @@ export const VERDICTS = [
   ["none", "no significant orbit"],
 ] as const;
 
+/**
+ * "Well constrained" for a different period means: e below 0.9, a period inside the data and at least
+ * twice the 5-day search floor, and ΔBIC >= 50 (0.7% of null controls reach that; see results/false_alarm.csv).
+ */
+export const WELL_CONSTRAINED = { maxEcc: 0.9, minPeriod: 10, minDBIC: 50 };
+
 /** Map a classifier class plus diagnostics onto a verdict row. */
-function verdict(klass: string, ours: number, esa: number, ecc: number, baseline: number): string {
-  if (klass === "agree") return Math.abs(ours - esa) <= 0.05 * esa ? "same5" : "sameErr";
-  if (klass === "different") return ecc < 0.96 && ours < baseline ? "differentGood" : "unsupported";
+function verdict(klass: string, ours: number, oursErr: number, esa: number, ecc: number, baseline: number, dBIC: number): string {
+  if (klass === "agree") {
+    if (Math.abs(ours - esa) <= 0.05 * esa) return "same5";
+    return Number.isFinite(oursErr) && oursErr <= ours / 3 ? "sameErr" : "unconstrained";
+  }
+  if (klass === "different") {
+    const w = WELL_CONSTRAINED;
+    return ecc < w.maxEcc && ours < baseline && ours >= w.minPeriod && dBIC >= w.minDBIC ? "differentGood" : "unsupported";
+  }
   return ({ alias: "alias", ambiguous: "ambiguous", "search-miss": "miss", "no-orbit": "none" } as Record<string, string>)[klass] ?? "none";
 }
-const realVerdict = (r: Row) => verdict(r.klass, +r.P, +r.matchedP || +r.esaPeriods.split(";")[0], +r.e, +r.baseline);
-const injVerdict = (r: Row) => verdict(r.klass, +r.ours_P, +r.P, +r.ours_e, +r.baseline);
+const num = (v: string) => (v === "" || v === "null" ? NaN : +v);
+const realVerdict = (r: Row) => verdict(r.klass, +r.P, num(r.Perr), +r.matchedP || +r.esaPeriods.split(";")[0], +r.e, +r.baseline, +r.dBIC);
+const injVerdict = (r: Row) => verdict(r.klass, +r.ours_P, num(r.ours_Perr), +r.P, +r.ours_e, +r.baseline, +r.dBIC);
+
+// The stars behind the "different, well-constrained" row, so the README can name them.
+const good = real.filter((r) => r.closed === "true" && realVerdict(r) === "differentGood").map((r) => `${r.source_id} (${(+r.P).toFixed(1)} d vs ESA ${(+r.matchedP || +r.esaPeriods.split(";")[0]).toFixed(1)} d, ΔBIC ${r.dBIC})`);
 
 const fractions = (rows: Row[], f: (r: Row) => string) => {
   const out: Record<string, number> = {};
@@ -87,4 +104,5 @@ for (const t of [10, 25, 50, 100]) {
   fa.push(`${t},${f.toFixed(4)},${nul.length}`);
 }
 writeFileSync("results/false_alarm.csv", fa.join("\n") + "\n");
+console.log(`\nclosed-orbit stars with a different, well-constrained period: ${good.length}\n  ${good.join("\n  ")}`);
 writeFileSync("results/calibration.json", JSON.stringify({ verdicts: VERDICTS, ...out }, null, 1) + "\n");

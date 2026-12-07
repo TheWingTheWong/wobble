@@ -331,7 +331,7 @@ $("play").onclick = () => { playing = !playing; $("play").textContent = playing 
 // Verdict colours: validated categorical order (blue, aqua, yellow, violet, orange) with a lighter tint of
 // the same hue for the "weaker" half of a split, and neutral gray for no orbit.
 const VERDICT_COLOR = {
-  same5: "#3987e5", sameErr: "#8fb9ef", alias: "#199e70", ambiguous: "#c98500",
+  same5: "#3987e5", sameErr: "#8fb9ef", unconstrained: "#c6dcf6", alias: "#199e70", ambiguous: "#c98500",
   differentGood: "#9085e9", unsupported: "#c4bdf4", miss: "#d95926", none: "#6e7681",
 };
 
@@ -357,7 +357,7 @@ function renderSummary() {
 
 function renderList() {
   const q = $("q").value.trim().toLowerCase(), fc = $("fclass").value, fo = $("fclosed").value;
-  const sel = index.rows.filter((r) => (!q || r[0].includes(q) || r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q)) && (!fc || r[3] === fc) && (fo === "" || String(r[5]) === fo));
+  const sel = [...index.rows].sort((a, b) => b[8] - a[8]).filter((r) => (!q || r[0].includes(q) || r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q)) && (!fc || r[3] === fc) && (fo === "" || String(r[5]) === fo));
   $("count").textContent = `${sel.length.toLocaleString()} stars${sel.length > 300 ? ", first 300 shown" : ""}`;
   $("list").querySelector("thead").innerHTML = "<tr><th>star</th><th>G</th><th>ESA P (d)</th><th>wobble P (d)</th><th>ΔBIC</th><th>class</th></tr>";
   $("list").querySelector("tbody").innerHTML = sel.slice(0, 300).map((r) =>

@@ -9,10 +9,10 @@ then asks how often it gets ESA's orbit back.
 
 **On 3,735 stars with a full orbit inside the data, wobble's blind search lands within 5% of ESA's
 period for 78.9%. ESA's own orbits, injected into the real measurements of matched single stars,
-come back at 76.6% to 82.4%. So the catalogue behaves like a list of real orbits: only 6 stars show a
-well-constrained different period. The exception is the 652 stars ESA could only fit with an
-"OrbitalAlternative" solution: 18.1% of them show no significant orbit at all, against 3.9% to 13.9%
-for correct orbits.**
+come back at 76.6% to 82.4%: the agreement is as good as correct orbits would give. Only 3 stars show a
+well-constrained different period. The one group that may do worse is the 652 stars ESA could only
+fit with an "OrbitalAlternative" solution: 18.1% of them show no significant orbit, against 3.9% to
+13.9% for correct orbits.**
 
 ![Gaia-ASOI-01490 as Gaia measured it: the full path, then with proper motion removed, then the orbit alone](assets/wobble.gif)
 
@@ -23,6 +23,8 @@ ESA says 1,409.7 days, wobble 1,409.4.*
 
 **[Explore the stars](https://thewingthewong.github.io/wobble/)** (refit any of them at any period, in
 the browser) · [results/fits.csv](results/fits.csv) · `node wobble.ts <DR4 source_id>`
+
+[![The explorer: one star's orbit drawn from Gaia's measurements, its periodogram and the ESA comparison](assets/explorer.jpg)](https://thewingthewong.github.io/wobble/)
 
 ## Results
 
@@ -36,7 +38,7 @@ from the evening of 6 December to the morning of 7 December; the run was frozen 
 **The yardstick.** A correct orbit, refit by different code with a simpler noise model, still comes
 back wrong or not at all some of the time. To measure how often, wobble adds ESA's own fitted orbits to
 the real measurements of 1,000 ordinary single stars, each matched to a candidate in sky position
-(the same 0.5° pixel, so the same scan pattern) and brightness (within 0.25 mag), 5,000 injections in
+(the same 0.5° pixel, so the same scan pattern) and brightness (within 0.25 mag), 4,973 injections in
 all, and runs the identical pipeline. Two versions of that expectation bracket the truth: all
 injections, and only those wobble's own fit sees at a0/σ > 5, a stand-in for ESA's significance cut
 that is biased towards detection.
@@ -46,22 +48,26 @@ that is biased towards detection.
 | verdict | observed (3,735) | expected: all injections (2,684) | expected: a0/σ > 5 (2,451) |
 |---|---:|---:|---:|
 | same period, within 5% | 78.9% | 76.6% | 82.4% |
-| same period within errors, more than 5% off | 10.9% | 11.9% | 12.1% |
+| same period within errors, more than 5% off | 9.1% | 11.1% | 11.5% |
+| same, but wobble's period unconstrained (σ > P/3) | 1.8% | 0.8% | 0.7% |
 | alias of ESA's period | 0.4% | 0.3% | 0.2% |
 | data can't decide | 2.2% | 2.3% | 2.0% |
-| a different, well-constrained period | 0.2% | 0.5% | 0.3% |
-| ESA's period not supported, no good alternative | 0.8% | 1.2% | 0.7% |
+| a different, well-constrained period | 0.1% | 0.1% | 0.1% |
+| ESA's period not supported, no good alternative | 0.9% | 1.6% | 0.9% |
 | wobble's search missed ESA's better period | 0.1% | 0.3% | 0.3% |
 | no significant orbit | 6.5% | 7.0% | 1.9% |
 
-The verdicts are the pre-registered classes of [`src/classify.ts`](src/classify.ts) with two splits
-added for reading: "same period" by whether wobble is within 5% of ESA, and "different period" by
-whether wobble's alternative is a real orbit (e < 0.96 and a period inside the data) or a fit
-chasing a few transits at the eccentricity bound. Every row sits inside or near its bracket.
+The verdicts are the classes of [`src/classify.ts`](src/classify.ts) (written before the catalogue run,
+the same morning) with splits added for reading. "Same period" is split three ways: within 5% of ESA;
+within the combined error but further off; and matches only because wobble's own period is unconstrained
+(σ > P/3). "Different period" is split by whether wobble's alternative is a well-constrained orbit
+(e < 0.9, a period between 10 days and the baseline, ΔBIC ≥ 50, which only 0.7% of null controls reach)
+or a weak fit that simply does not support ESA's period. Every row sits inside or near its bracket, except that slightly more real
+stars (1.8% against 0.7% to 0.8%) match ESA only because wobble's own period is unconstrained.
 
 **By ESA solution type** (closed orbits; injections grouped by the solution types of the candidate
 each injected orbit came from). This split was made after seeing the overall numbers; treat it as a
-finding to check, not a pre-registered test.
+finding to check, not a test fixed in advance.
 
 | best ESA solution | stars | within 5% | no significant orbit | expected within 5% | expected no orbit |
 |---|---:|---:|---:|---:|---:|
@@ -71,9 +77,10 @@ finding to check, not a pre-registered test.
 Stars with a plain `Orbital` solution sit at or above the top of their bracket. That is the expected
 direction: a candidate passed ESA's cut partly because its own noise helped, and refitting the same
 data keeps that luck, which an injection into another star does not. Stars ESA could only fit with
-`OrbitalAlternative` (its flag for a solution it did not pick as primary) lose their orbit more often
-than even the pessimistic yardstick: 118 stars against at most about 91 expected. ESA flagged these
-solutions as second choices; wobble's refit says roughly one in five of them is not there.
+`OrbitalAlternative` (its flag for a solution it did not pick as primary) lose their orbit somewhat more
+often than even the pessimistic yardstick: 118 stars against about 91 expected, an excess of roughly
+27 stars. With both sampling errors that is about a 2σ effect in a subgroup chosen after looking, so it
+is a pointer for follow-up, not a result.
 
 **By ESA origin flag** (closed orbits; within 5% / no significant orbit): ExoProba 76.8% / 7.0%
 (2,203 stars), ExoProba+PDark 84.5% / 2.5% (489), LowmassProba 81.0% / 8.2% (826), PDark 75.0% / 7.7%
@@ -81,8 +88,9 @@ solutions as second choices; wobble's refit says roughly one in five of them is 
 `node bench/audit.ts`.
 
 **Open orbits** (an ESA period at or beyond 0.8 of the baseline), 3,518 stars: within 5% for 28.1%
-against 33.6% to 34.3% expected, within errors but further off 60.6% (52.7% to 54.3%), alias 5.7%
-(3.6%, almost all `2P`), can't decide 3.6% (4.3%). With less than one orbit observed, a period is mostly
+against 33.6% to 34.3% expected, within errors but further off 36.0% (35.9% to 36.9%), matching only
+because wobble's period is unconstrained 24.2% (16.7% to 17.2%), alias 5.9% (3.6%, almost all `2P`),
+can't decide 3.8% (4.4%). With less than one orbit observed, a period is mostly
 a statement about the curvature of an arc, and two very different ellipses fit the same arc; wobble
 and ESA disagree on the exact period more often here than the injections predict, which suggests the
 long ESA periods are less certain than their error bars imply.
@@ -118,8 +126,9 @@ against 578.9 ± 3.4 d, a0 0.264 vs 0.253 mas.
 
 **[Gaia DR4 2393145198827246592](https://thewingthewong.github.io/wobble/#2393145198827246592)**,
 a different, well-constrained period. ESA: `Orbital`, 1,159 ± 35 d. wobble: 1,387 ± 50 d, e = 0.47,
-a0 = 0.14 mas at 14σ, and the data prefer it over ESA's period by Δ(−2 ln L) = 41. One of the six
-closed-orbit stars where the disagreement looks real.
+a0 = 0.14 mas at 14σ, and the data prefer it over ESA's period by Δ(−2 ln L) = 41. One of the three
+closed-orbit stars that pass the "well-constrained" test (e < 0.9, a period between 10 days and the
+baseline, ΔBIC ≥ 50, a level only 0.7% of the null controls reach).
 ![2393145198827246592](assets/cases/2393145198827246592.jpg)
 
 **[Gaia DR4 5570043722116588928](https://thewingthewong.github.io/wobble/#5570043722116588928)**,
@@ -134,7 +143,7 @@ deserves suspicion: a chromatic or calibration effect that follows the Earth's o
 ![Gaia-ASOI-00015](assets/cases/2074815898041643520.jpg)
 
 **[Gaia DR4 1461376714253411584](https://thewingthewong.github.io/wobble/#1461376714253411584)**,
-different period. ESA: 473 d with acceleration. wobble's fit at 473 d, with the same acceleration terms,
+ESA's period not supported. ESA: 473 d with acceleration. wobble's fit at 473 d, with the same acceleration terms,
 is worth nothing (ΔBIC 0.4); its blind best is a 1,707-day orbit at e = 0.95. Read: ESA's 473-day orbit
 is not in the data.
 ![1461376714253411584](assets/cases/1461376714253411584.jpg)
@@ -146,7 +155,7 @@ supported. ESA: 12.50 d, a0 = 0.065 mas. wobble's fit at exactly that period is 
 
 **[HD 65216](https://thewingthewong.github.io/wobble/#5287961677550103424)**, data can't decide.
 A known two-planet system. ESA's astrometric solution is 616 d with acceleration; wobble's best peak is
-50.7 d. The two fit equally well (Δ(−2 ln L) = 1.2).
+50.9 d at the e = 0.97 bound, a weak fit. The two fit equally well (Δ(−2 ln L) = 1.2).
 ![HD 65216](assets/cases/5287961677550103424.jpg)
 
 **[TOI-3693](https://thewingthewong.github.io/wobble/#404433018447476096)**, no significant orbit.
@@ -169,7 +178,8 @@ wobble's search failed. Its blind best is 2,048 d, but the forced fit at ESA's 1
 alias (2P), after a fix. ESA fits 934 d plus jerk terms. An earlier wobble run put a 5,587-day orbit
 with a 45-arcsecond "semi-major axis" here: a period longer than the data, fitted next to a cubic, is
 degenerate with the cubic. With acceleration or jerk terms in the model the search now stops at the
-baseline.
+baseline, and that is where it lands (1,873 d), which happens to be within tolerance of 2 × 934 d. The
+"alias" label here is the boundary, not a measurement.
 ![2603848632147718784](assets/cases/2603848632147718784.jpg)
 
 ## What it does
@@ -189,7 +199,7 @@ For every star in ESA's `gaiadr4.gaia_exoplanet_candidates` table that has an as
    disagreement can be told apart from a failure of wobble's own search;
 5. classifies the star with rules fixed in [`src/classify.ts`](src/classify.ts) before the catalogue
    run (below);
-6. repeats steps 2 to 5 on 5,000 injected copies of ESA's own orbits in matched single stars.
+6. repeats steps 2 to 5 on 4,973 injected copies of ESA's own orbits in matched single stars.
 
 The analysis code is about 1,100 lines of dependency-free TypeScript. The same files run in Node for the
 catalogue and in the browser for the [explorer](https://thewingthewong.github.io/wobble/), where you
@@ -266,7 +276,7 @@ its ESA solutions earns:
 | class | rule |
 |---|---|
 | no orbit | neither the blind fit nor the forced fit at ESA's period reaches ΔBIC ≥ 10 |
-| same period | \|P_wobble − P_ESA\| ≤ max(3σ combined, 5% of P_ESA) |
+| same period | \|P_wobble − P_ESA\| ≤ max(3σ combined, 5% of P_ESA); an infinite or undefined σ counts as 0 |
 | alias | P_wobble matches 2P, P/2, or the ±1-year or ±62.97-day (Gaia precession) frequency alias of P_ESA |
 | search miss | the forced fit at ESA's period beats wobble's blind best by Δ(−2 ln L) > 2 (wobble's failure) |
 | data can't decide | ESA's period is within Δ(−2 ln L) < 10 of wobble's best |
@@ -333,8 +343,9 @@ period 76.6% of the time (82.4% for those wobble sees at a0/σ > 5).
   not as a different period.
 - **Several chances to agree.** A star with several ESA solutions keeps its best class, while each
   injection has one solution. This matters for about 20 closed-orbit stars.
-- **Built in a day, partly after looking.** The classifier was fixed before the catalogue run and has
-  not changed. The fitter changed twice after first results (acceleration terms for ESA's
+- **Built in a day, partly after looking.** The classifier was written before the catalogue run, the
+  same morning. Its only later change is a bug fix: a star whose period error came out infinite (a flat
+  likelihood) matched any ESA period; it now gets only the 5% tolerance. The fitter changed twice after first results (acceleration terms for ESA's
   orbit-plus-trend solutions; dropping SB1/SB2 from the comparison), and the split by solution type
   and the two "for reading" splits above were added after seeing the data. Each is in the commit
   history.

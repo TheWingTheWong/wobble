@@ -48,7 +48,10 @@ export const CLASS_ORDER          = ["agree", "alias", "search-miss", "ambiguous
  
 
 function within(p        , sigma        , target        , targetSigma        )          {
-  const tol = Math.max(RULES.nSigma * Math.hypot(sigma || 0, targetSigma || 0), RULES.fraction * target);
+  // An undefined or infinite error (flat likelihood) must not widen the tolerance to everything:
+  // such a period is unconstrained, so only the fractional floor applies.
+  const ok = (x        ) => (Number.isFinite(x) && x > 0 ? x : 0);
+  const tol = Math.max(RULES.nSigma * Math.hypot(ok(sigma), ok(targetSigma)), RULES.fraction * target);
   return Math.abs(p - target) <= tol;
 }
 

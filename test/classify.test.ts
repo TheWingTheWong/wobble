@@ -51,3 +51,9 @@ test("closed means every ESA period below 0.8 of the baseline", () => {
   assert.equal(isClosed([500, 1700], 2000), false);
   assert.equal(isClosed([], 2000), false);
 });
+
+test("an infinite or missing period error never widens the match", () => {
+  assert.equal(classify(ours(5606, { periodError: Infinity, m2logl: 100 }), [esa(1322, { periodError: 50, forcedM2logL: 130 })]).klass, "different");
+  assert.equal(classify(ours(5606, { periodError: NaN, m2logl: 100 }), [esa(1322, { periodError: NaN, forcedM2logL: 130 })]).klass, "different");
+  assert.equal(classify(ours(1330, { periodError: Infinity }), [esa(1322, { periodError: 50 })]).klass, "agree");
+});

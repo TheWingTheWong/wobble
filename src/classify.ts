@@ -47,7 +47,10 @@ export interface Classification {
 }
 
 function within(p: number, sigma: number, target: number, targetSigma: number): boolean {
-  const tol = Math.max(RULES.nSigma * Math.hypot(sigma || 0, targetSigma || 0), RULES.fraction * target);
+  // An undefined or infinite error (flat likelihood) must not widen the tolerance to everything:
+  // such a period is unconstrained, so only the fractional floor applies.
+  const ok = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
+  const tol = Math.max(RULES.nSigma * Math.hypot(ok(sigma), ok(targetSigma)), RULES.fraction * target);
   return Math.abs(p - target) <= tol;
 }
 

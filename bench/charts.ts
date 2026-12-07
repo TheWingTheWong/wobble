@@ -24,7 +24,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   // Verdict colours: validated categorical hues with a lighter tint of the same hue for the weaker half
   // of each split, and neutral gray for "no significant orbit".
   const VC: Record<string, string> = {
-    same5: "#2a78d6", sameErr: "#9cc1ec", alias: "#1baf7a", ambiguous: "#eda100",
+    same5: "#2a78d6", sameErr: "#9cc1ec", unconstrained: "#d3e3f6", alias: "#1baf7a", ambiguous: "#eda100",
     differentGood: "#6250d6", unsupported: "#bdb4ee", miss: "#eb6834", none: "#8b949e",
   };
   const verdicts: [string, string][] = cal.verdicts;
